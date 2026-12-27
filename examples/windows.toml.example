@@ -1,0 +1,7 @@
+# 桌面版演示数据。请替换全部示例值，并保持证书校验开启。
+host = "vpn.example.org"
+port = 443
+username = "demo-user"
+password = "YOUR_PASSWORD_HERE"
+trusted_cert = "0000000000000000000000000000000000000000000000000000000000000000"
+insecure = false

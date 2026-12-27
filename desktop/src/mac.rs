@@ -1,0 +1,292 @@
+use super::{Status, duration, logs};
+use std::{
+    env,
+    path::{Path, PathBuf},
+    process::Command,
+};
+
+#[path = "mac_permission.rs"]
+mod permission;
+pub use permission::{Permission, authorize};
+
+pub const ENGINE: &str = "openfortivpn";
+const LOG: &str = "/Library/Logs/tunnelmend-reconnect.log";
+const DESKTOP_SERVICE: &str = "system/local.tunnelmend.desktop.reconnect";
+const LEGACY_SERVICE: &str = "system/local.tunnelmend.cli.reconnect";
+const CONNECTED: &str = "/private/var/run/local.tunnelmend.desktop.reconnect.connected";
+const SESSION: &str = "/private/var/run/tunnelmend-desktop";
+
+pub fn config() -> PathBuf {
+    static PATH: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+    PATH.get_or_init(|| {
+        let root = PathBuf::from(env::var_os("HOME").expect("home directory")).join(".config");
+        config_path(&root)
+    })
+    .clone()
+}
+
+fn config_path(root: &Path) -> PathBuf {
+    root.join("tunnelmend/desktop.conf")
+}
+
+fn output(program: &str, args: &[&str]) -> Option<String> {
+    let result = Command::new(program).args(args).output().ok()?;
+    result
+        .status
+        .success()
+        .then(|| String::from_utf8_lossy(&result.stdout).trim().to_owned())
+}
+
+fn process_time(s: &str) -> Option<String> {
+    let (days, time) = s.split_once('-').unwrap_or(("0", s));
+    let mut seconds = days.parse::<u64>().ok()? * 86400;
+    for (v, factor) in time.split(':').rev().zip([1, 60, 3600]) {
+        seconds += v.parse::<u64>().ok()? * factor;
+    }
+    Some(duration(seconds))
+}
+
+fn pid_of(job: &str) -> Option<&str> {
+    job.lines()
+        .find_map(|line| line.trim().strip_prefix("pid = "))
+        .filter(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
+}
+
+fn brew() -> Option<&'static str> {
+    ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"]
+        .into_iter()
+        .find(|p| Path::new(p).is_file())
+}
+
+pub fn install() -> Result<(), String> {
+    let brew = brew().ok_or("未找到 Homebrew，请联系管理员安装 openfortivpn")?;
+    let result = Command::new(brew)
+        .args(["install", "openfortivpn"])
+        .env("HOMEBREW_NO_AUTO_UPDATE", "1")
+        .env("HOMEBREW_NO_INSTALL_CLEANUP", "1")
+        .stdin(std::process::Stdio::null())
+        .status();
+    if result.is_ok_and(|s| s.success()) && client().is_some() {
+        Ok(())
+    } else {
+        Err("安装失败，请检查 Homebrew 权限和网络".into())
+    }
+}
+
+fn client() -> Option<&'static str> {
+    [
+        "/opt/homebrew/bin/openfortivpn",
+        "/usr/local/bin/openfortivpn",
+    ]
+    .into_iter()
+    .find(|p| Path::new(p).is_file())
+}
+
+// Treat only launchctl's "service not found" as a stopped service.
+// A failed status query must not be mistaken for a successful disconnect.
+fn service(label: &str) -> Result<Option<String>, String> {
+    let result = Command::new("/bin/launchctl")
+        .args(["print", label])
+        .output()
+        .map_err(|_| "无法启动 launchctl 查询后台状态")?;
+    match result.status.code() {
+        Some(0) => Ok(Some(String::from_utf8_lossy(&result.stdout).into_owned())),
+        Some(113) => Ok(None),
+        _ => Err("无法确认 VPN 后台状态，请刷新重试".into()),
+    }
+}
+
+pub fn status() -> Result<Status, String> {
+    let mut st = Status {
+        events: logs(Path::new(LOG)),
+        permission: permission::permission(),
+        ..Default::default()
+    };
+    let job = match service(DESKTOP_SERVICE)? {
+        None => service(LEGACY_SERVICE)?,
+        loaded => loaded,
+    };
+    let Some(job) = job else {
+        if client().is_none() && st.permission != Permission::Allowed {
+            st.can_install = brew().is_some();
+            st.error = Some(
+                if st.can_install {
+                    "点击安装将通过 Homebrew 安装 openfortivpn"
+                } else {
+                    "请联系管理员安装 Homebrew 和 openfortivpn"
+                }
+                .into(),
+            );
+        }
+        return Ok(st);
+    };
+    st.running = true;
+    let Some(pid) = pid_of(&job) else {
+        return Ok(st);
+    };
+    let child = if job.contains(SESSION) && !job.contains("worker.sh") {
+        pid.to_owned()
+    } else {
+        let Some(child) = output("/usr/bin/pgrep", &["-P", pid, "-x", "openfortivpn"]) else {
+            return Ok(st);
+        };
+        child.lines().next().unwrap_or_default().to_owned()
+    };
+    st.uptime = output("/bin/ps", &["-o", "etime=", "-p", &child]).and_then(|s| process_time(&s));
+    // The new worker checks its own interface and publishes only its client PID.
+    // Retain the previous status check for an already running older service.
+    st.connected = output("/usr/bin/pgrep", &["-P", &child, "-x", "pppd"]).is_some()
+        && if job.contains(CONNECTED) {
+            std::fs::read_to_string(CONNECTED).is_ok_and(|pid| pid.trim() == child)
+        } else {
+            output("/sbin/ifconfig", &["-lu"])
+                .is_some_and(|s| s.split_whitespace().any(|i| i.starts_with("ppp")))
+        };
+    Ok(st)
+}
+
+fn service_script() -> String {
+    include_str!("mac-service.sh").replace("__WORKER__", include_str!("mac-worker.sh"))
+}
+
+pub fn switch(start: bool) -> Result<(), String> {
+    if permission::permission() == Permission::Allowed
+        && (start || service(DESKTOP_SERVICE)?.is_some())
+    {
+        return permission::switch(start);
+    }
+    let mode = if !start { "stop" } else { "new" };
+    let binary = client().unwrap_or("");
+    if mode == "new" && binary.is_empty() {
+        return Err("请先安装 openfortivpn".into());
+    }
+    let service = service_script();
+    let output=Command::new("/usr/bin/osascript")
+        .args(["-e",r#"on run args
+set cmd to "/bin/sh -c " & quoted form of (item 1 of args) & " tunnelmend " & quoted form of (item 2 of args) & " " & quoted form of (item 3 of args) & " " & quoted form of (item 4 of args)
+do shell script cmd with administrator privileges
+end run"#,&service,mode,binary]).arg(config())
+        .output().map_err(|_|"无法请求管理员权限")?;
+    if output.status.success() {
+        Ok(())
+    } else {
+        Err(service_error(&String::from_utf8_lossy(&output.stderr)))
+    }
+}
+
+fn service_error(message: &str) -> String {
+    if let Some(code) = message
+        .split_once("TUNNELMEND_BOOTSTRAP_")
+        .and_then(|(_, rest)| rest.split(|c: char| !c.is_ascii_digit()).next())
+        .and_then(|s| s.parse::<u8>().ok())
+    {
+        return format!("系统拒绝注册桌面版 VPN 服务（launchctl 错误 {code}）");
+    }
+    for (key, hint) in [
+        ("-128", "已取消管理员授权"),
+        ("TUNNELMEND_STOP_TIMEOUT", "后台仍未退出，请稍后刷新状态"),
+        ("TUNNELMEND_BUSY", "另一个窗口正在操作 VPN，请稍候"),
+        (
+            "TUNNELMEND_LEGACY_RUNNING",
+            "旧版服务正在运行，请刷新后先断开旧连接",
+        ),
+        (
+            "TUNNELMEND_DISABLED",
+            "桌面版 VPN 服务已被禁用，请联系系统管理员",
+        ),
+        ("TUNNELMEND_INVALID_PLIST", "后台服务配置格式无效"),
+        (
+            "TUNNELMEND_START_TIMEOUT",
+            "已提交启动请求，暂未查到服务，请刷新状态",
+        ),
+        (
+            "TUNNELMEND_HELPER",
+            "无法安装或移除授权组件，请检查系统权限",
+        ),
+        ("TUNNELMEND_CLIENT", "未找到 openfortivpn 客户端"),
+        ("TUNNELMEND_PROFILE", "无法加载 VPN 配置，请检查连接配置"),
+        ("TUNNELMEND_DIRECTORY", "无法创建服务目录，请检查管理员权限"),
+    ] {
+        if message.contains(key) {
+            return hint.into();
+        }
+    }
+    "未能完成管理员操作，请检查系统授权或服务配置".into()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn leaves_legacy_config_untouched() {
+        let dir = tempfile::tempdir().unwrap();
+        let scripts = dir.path().join("tunnelmend");
+        std::fs::create_dir_all(&scripts).unwrap();
+        std::fs::write(scripts.join("config"), "username = demo\n").unwrap();
+        let selected = config_path(dir.path());
+        assert_eq!(selected, dir.path().join("tunnelmend/desktop.conf"));
+        assert!(
+            crate::profile::Profile::load(&selected)
+                .unwrap()
+                .user
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn session_accepts_only_valid_gateway_fields() {
+        let script = service_script();
+        let (_, filter) = script.split_once("    awk '").unwrap();
+        let (filter, _) = filter.split_once("' \"$3\"").unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let profile = dir.path().join("sample");
+        let run = |sample: &str| {
+            std::fs::write(&profile, sample).unwrap();
+            Command::new("/usr/bin/awk")
+                .arg(filter)
+                .arg(&profile)
+                .output()
+                .unwrap()
+        };
+        let cert = "a".repeat(64);
+        let valid = format!(
+            "host = vpn.example.org\nport = 443\nusername = demo\npassword = test=a\ntrusted-cert = {cert}\n"
+        );
+        let output = run(&format!("{valid}set-dns = 0\n"));
+        assert!(output.status.success());
+        assert_eq!(String::from_utf8(output.stdout).unwrap(), valid);
+        for invalid in [
+            valid.replace("443", "65536"),
+            valid.replace("vpn.example.org", "https://vpn.example.org"),
+            format!("{valid}host = other\n"),
+            valid.replace("test=a", ""),
+            valid.replace(&cert, "bad"),
+        ] {
+            let rejected = run(&invalid);
+            assert!(!rejected.status.success() && rejected.stdout.is_empty());
+        }
+    }
+
+    #[test]
+    fn desktop_has_independent_service_label() {
+        let script = include_str!("mac-service.sh");
+        assert_ne!(DESKTOP_SERVICE, LEGACY_SERVICE);
+        for (key, service) in [("job", DESKTOP_SERVICE), ("legacy", LEGACY_SERVICE)] {
+            let label = service.strip_prefix("system/").unwrap();
+            assert!(script.lines().any(|line| line == format!("{key}={label}")));
+        }
+        assert!(!script.contains("launchctl enable "));
+    }
+    #[test]
+    fn registration_errors_hide_raw_output() {
+        let message = service_error("password=test TUNNELMEND_BOOTSTRAP_5 (1)");
+        assert!(message.contains("错误 5") && !message.contains("password"));
+        assert!(service_error("TUNNELMEND_DISABLED").contains("禁用"));
+    }
+    #[test]
+    fn parse_macos_status() {
+        assert_eq!(pid_of("job = {\n\tpid = 123\n}"), Some("123"));
+        assert_eq!(process_time("01-02:04:06").unwrap(), "26:04:06");
+        assert_eq!(process_time("02:09").unwrap(), "00:02:09");
+    }
+}

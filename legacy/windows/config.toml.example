@@ -1,0 +1,7 @@
+# 脚本版使用上游 FortiRustVPN，需要系统信任网关证书。
+host = "vpn.example.org"
+port = 443
+username = "demo-user"
+password = "YOUR_PASSWORD_HERE"
+keepalive_secs = 30
+insecure = false

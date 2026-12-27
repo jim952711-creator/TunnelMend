@@ -1,0 +1,36 @@
+[package]
+name = "tunnelmend"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "Apache-2.0"
+authors = ["Jim <jim952711@gmail.com>"]
+
+[dependencies]
+eframe = { version = "0.31.1", default-features = false, features = ["glow", "default_fonts"] }
+toml_edit = "0.22.27"
+tempfile = "3.19"
+
+[profile.release]
+strip = true
+
+[profile.compact]
+inherits = "release"
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"
+objc2 = "0.5.3"
+objc2-app-kit = { version = "0.2.2", default-features = false, features = ["NSApplication", "NSRunningApplication", "NSMenu", "NSMenuItem", "NSWindow", "NSStatusBar", "NSStatusItem", "NSStatusBarButton", "NSImage", "NSButton", "NSControl", "NSView", "NSResponder"] }
+objc2-foundation = { version = "0.2.2", default-features = false, features = ["NSArray", "NSString", "NSObject"] }
+
+[target.'cfg(windows)'.dependencies]
+raw-window-handle = "0.6.2"
+windows-sys = { version = "0.59.0", features = ["Win32_Foundation", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_System_LibraryLoader", "Win32_Graphics_Gdi"] }
+
+[[test]]
+name = "mac_menu"
+harness = false

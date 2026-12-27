@@ -1,0 +1,805 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index ca76511..3afd1ca 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -73,28 +73,6 @@ version = "1.1.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0"
+ 
+-[[package]]
+-name = "aws-lc-rs"
+-version = "1.17.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "5ec2f1fc3ec205783a5da9a7e6c1509cc69dedf09a1949e412c1e18469326d00"
+-dependencies = [
+- "aws-lc-sys",
+- "zeroize",
+-]
+-
+-[[package]]
+-name = "aws-lc-sys"
+-version = "0.41.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "1a2f9779ce85b93ab6170dd940ad0169b5766ff848247aff13bb788b832fe3f4"
+-dependencies = [
+- "cc",
+- "cmake",
+- "dunce",
+- "fs_extra",
+-]
+-
+ [[package]]
+ name = "base64"
+ version = "0.22.1"
+@@ -146,8 +124,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "556e016178bb5662a08681bbe0f00f8e17631781a4dfc8c45e466e4b185ec27f"
+ dependencies = [
+  "find-msvc-tools",
+- "jobserver",
+- "libc",
+  "shlex",
+ ]
+ 
+@@ -203,15 +179,6 @@ version = "1.1.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "c8d4a3bb8b1e0c1050499d1815f5ab16d04f0959b233085fb31653fbfc9d98f9"
+ 
+-[[package]]
+-name = "cmake"
+-version = "0.1.58"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "c0f78a02292a74a88ac736019ab962ece0bc380e3f977bf72e376c5d78ff0678"
+-dependencies = [
+- "cc",
+-]
+-
+ [[package]]
+ name = "colorchoice"
+ version = "1.0.5"
+@@ -276,12 +243,6 @@ dependencies = [
+  "litrs",
+ ]
+ 
+-[[package]]
+-name = "dunce"
+-version = "1.0.5"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "92773504d58c093f6de2459af4af33faa518c13451eb8f2b5698ed3d36e7c813"
+-
+ [[package]]
+ name = "equivalent"
+ version = "1.0.2"
+@@ -315,30 +276,25 @@ dependencies = [
+ 
+ [[package]]
+ name = "fortirustvpn"
+-version = "0.1.0"
++version = "1.0.0"
+ dependencies = [
+  "anyhow",
+  "clap",
+  "reqwest",
++ "ring",
+  "rustls",
+  "serde",
++ "socket2",
+  "tokio",
+  "tokio-rustls",
+  "toml",
+  "tracing",
+  "tracing-subscriber",
+  "urlencoding",
+- "webpki-roots 0.26.11",
+  "windows-sys 0.52.0",
+  "wintun",
+ ]
+ 
+-[[package]]
+-name = "fs_extra"
+-version = "1.3.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "42703706b716c37f96a77aea830392ad231f44c9e9a67872fa5548707e11b11c"
+-
+ [[package]]
+ name = "futures-channel"
+ version = "0.3.32"
+@@ -483,7 +439,7 @@ dependencies = [
+  "tokio",
+  "tokio-rustls",
+  "tower-service",
+- "webpki-roots 1.0.7",
++ "webpki-roots",
+ ]
+ 
+ [[package]]
+@@ -640,16 +596,6 @@ version = "1.0.18"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682"
+ 
+-[[package]]
+-name = "jobserver"
+-version = "0.1.34"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "9afb3de4395d6b3e67a780b6de64b51c978ecf11cb9a462c66be7d4ca9039d33"
+-dependencies = [
+- "getrandom 0.3.4",
+- "libc",
+-]
+-
+ [[package]]
+ name = "js-sys"
+ version = "0.3.100"
+@@ -974,7 +920,7 @@ dependencies = [
+  "wasm-bindgen",
+  "wasm-bindgen-futures",
+  "web-sys",
+- "webpki-roots 1.0.7",
++ "webpki-roots",
+ ]
+ 
+ [[package]]
+@@ -1003,8 +949,6 @@ version = "0.23.40"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "ef86cd5876211988985292b91c96a8f2d298df24e75989a43a3c73f2d4d8168b"
+ dependencies = [
+- "aws-lc-rs",
+- "log",
+  "once_cell",
+  "ring",
+  "rustls-pki-types",
+@@ -1029,7 +973,6 @@ version = "0.103.13"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "61c429a8649f110dddef65e2a5ad240f747e85f7758a6bccc7e5777bd33f756e"
+ dependencies = [
+- "aws-lc-rs",
+  "ring",
+  "rustls-pki-types",
+  "untrusted",
+@@ -1659,15 +1602,6 @@ dependencies = [
+  "wasm-bindgen",
+ ]
+ 
+-[[package]]
+-name = "webpki-roots"
+-version = "0.26.11"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "521bc38abb08001b01866da9f51eb7c5d647a19260e00054a8c7fd5f9e57f7a9"
+-dependencies = [
+- "webpki-roots 1.0.7",
+-]
+-
+ [[package]]
+ name = "webpki-roots"
+ version = "1.0.7"
+diff --git a/Cargo.toml b/Cargo.toml
+index fb8e2aa..0034689 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -1,7 +1,7 @@
+ [package]
+ name = "fortirustvpn"
+ version = "1.0.0"
+-edition = "2026"
++edition = "2024"
+ description = "FortiGate SSL VPN client for Windows (Wintun-based)"
+ authors = ["Richard Spencer"]
+ license = "MIT"
+@@ -13,13 +13,17 @@ path = "src/main.rs"
+ [dependencies]
+ tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "sync", "signal", "time"] }
+ reqwest = { version = "0.12", features = ["cookies", "rustls-tls"], default-features = false }
+-rustls = { version = "0.23", features = ["ring"] }
+-tokio-rustls = "0.26"
+-webpki-roots = "0.26"
++rustls = { version = "0.23", default-features = false, features = ["std","ring","tls12"] }
++tokio-rustls = { version = "0.26", default-features = false, features = ["ring","tls12"] }
++ring = "0.17"
++socket2 = { version = "0.6", features = ["all"] }
+ wintun = "0.5"
+ windows-sys = { version = "0.52", features = [
+     "Win32_Foundation",
++    "Win32_NetworkManagement_IpHelper",
++    "Win32_NetworkManagement_Ndis",
+     "Win32_Security",
++    "Win32_Security_Cryptography",
+     "Win32_System_Threading",
+ ] }
+ clap = { version = "4", features = ["derive"] }
+@@ -30,6 +34,9 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+ urlencoding = "2"
+ anyhow = "1"
+ 
++[dev-dependencies]
++tokio = { version = "1", features = ["test-util"] }
++
+ [profile.release]
+ lto = "thin"
+ codegen-units = 1
+diff --git a/src/bridge.rs b/src/bridge.rs
+index fc22075..ccee215 100644
+--- a/src/bridge.rs
++++ b/src/bridge.rs
+@@ -1,75 +1,25 @@
+-use std::sync::atomic::{AtomicU64, Ordering};
+-use std::sync::mpsc::SyncSender;
+-
+-use anyhow::{Context, Result};
+-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+-use tracing::debug;
+-
+-use crate::ppp::{decode_ip_from_ppp, drain_fortigate_frames, encode_ip_packet};
+-use crate::tunnel::TunnelStream;
+-use crate::wintun::{self, WintunHandle};
+-
+-static OUT_PACKETS: AtomicU64 = AtomicU64::new(0);
+-static IN_PACKETS: AtomicU64 = AtomicU64::new(0);
+-
+-pub async fn run(wintun: WintunHandle, tunnel: TunnelStream) -> Result<()> {
+-    let (io, guard) = wintun.into_bridge_io();
+-    let mut recv_rx = io.recv_rx;
+-    let send_tx = io.send_tx;
+-    let (mut tunnel_reader, mut tunnel_writer) = tunnel.split();
+-
+-    let wintun_to_tunnel = tokio::spawn(async move {
+-        while let Some(pkt) = recv_rx.recv().await {
+-            let encoded = encode_ip_packet(&pkt);
+-            tunnel_writer
+-                .write_all(&encoded)
+-                .await
+-                .context("write packet to tunnel")?;
+-            let n = OUT_PACKETS.fetch_add(1, Ordering::Relaxed) + 1;
+-            if n.is_multiple_of(100) {
+-                debug!(out_packets = n, bytes = encoded.len(), "wintun -> tunnel");
+-            }
+-        }
+-        Ok::<(), anyhow::Error>(())
+-    });
+-
+-    let tunnel_to_wintun =
+-        tokio::spawn(async move { forward_tunnel_to_wintun(&mut tunnel_reader, &send_tx).await });
+-
+-    tokio::select! {
+-        r = wintun_to_tunnel => r.context("wintun->tunnel task")??,
+-        r = tunnel_to_wintun => r.context("tunnel->wintun task")??,
+-    };
+-
+-    guard.finish();
+-    Ok(())
+-}
+-
+-async fn forward_tunnel_to_wintun(
+-    tunnel_reader: &mut tokio::io::ReadHalf<TunnelStream>,
+-    send_tx: &SyncSender<Vec<u8>>,
+-) -> Result<()> {
+-    let mut buf = vec![0u8; 65536];
+-    let mut stream_buf = Vec::with_capacity(8192);
+-
+-    loop {
+-        let n = tunnel_reader
+-            .read(&mut buf)
+-            .await
+-            .context("read from tunnel")?;
+-        if n == 0 {
+-            anyhow::bail!("tunnel closed");
+-        }
+-        stream_buf.extend_from_slice(&buf[..n]);
+-
+-        for ppp in drain_fortigate_frames(&mut stream_buf) {
+-            if let Some(ip) = decode_ip_from_ppp(&ppp) {
+-                wintun::send_packet(send_tx, ip)?;
+-                let c = IN_PACKETS.fetch_add(1, Ordering::Relaxed) + 1;
+-                if c.is_multiple_of(100) {
+-                    debug!(in_packets = c, bytes = ppp.len(), "tunnel -> wintun");
+-                }
+-            }
+-        }
+-    }
++use crate::{tunnel::TunnelStream, tunnel_health, wintun::WintunBridgeIo};
++use anyhow::Result;
++use std::net::{IpAddr, Ipv4Addr};
++use windows_sys::Win32::NetworkManagement::{
++    IpHelper::{GetIfEntry2, MIB_IF_ROW2},
++    Ndis::IfOperStatusUp,
++};
++
++pub(crate) async fn run(io: WintunBridgeIo, tunnel: TunnelStream, ip: Ipv4Addr) -> Result<()> {
++    let (reader, writer) = tunnel.split();
++    let adapter = io.adapter;
++    let interface = adapter.get_adapter_index()?;
++    tunnel_health::pump(reader, writer, io.recv_rx, io.send_tx, move || {
++        // SAFETY: GetIfEntry2 fills a zero-initialized row selected by index.
++        let up = unsafe {
++            let mut row: MIB_IF_ROW2 = std::mem::zeroed();
++            row.InterfaceIndex = interface;
++            GetIfEntry2(&mut row) == 0 && row.OperStatus == IfOperStatusUp
++        };
++        up && adapter
++            .get_addresses()
++            .is_ok_and(|a| a.contains(&IpAddr::V4(ip)))
++    })
++    .await
+ }
+diff --git a/src/config.rs b/src/config.rs
+index fc8a83c..3a6f4ab 100644
+--- a/src/config.rs
++++ b/src/config.rs
+@@ -71,6 +71,7 @@ pub struct Cli {
+ #[derive(Debug, Clone, Deserialize, Default)]
+ struct FileConfig {
+     host: Option<String>,
++    trusted_cert: Option<String>,
+     port: Option<u16>,
+     realm: Option<String>,
+     username: Option<String>,
+@@ -87,6 +88,7 @@ struct FileConfig {
+ #[derive(Debug, Clone)]
+ pub struct Config {
+     pub host: String,
++    pub trusted_cert: String,
+     pub port: u16,
+     pub realm: String,
+     pub username: Option<String>,
+@@ -120,6 +122,16 @@ impl Config {
+             .or(file.host)
+             .context("host is required (--host or config file)")?;
+ 
++        let trusted_cert = file.trusted_cert.unwrap_or_default().to_ascii_lowercase();
++        if trusted_cert.len() != 64 || !trusted_cert.bytes().all(|b| b.is_ascii_hexdigit())
++            || host.is_empty() || !host.bytes().all(|b| b.is_ascii_alphanumeric() || b".-".contains(&b))
++            || file.port.unwrap_or(cli.port) == 0 {
++            anyhow::bail!("Gateway configuration mismatch");
++        }
++        if cli.insecure || file.insecure.unwrap_or(false) {
++            anyhow::bail!("TLS verification required");
++        }
++
+         let use_saml = cli.saml
+             || (cli.username.is_none()
+                 && cli.password.is_none()
+@@ -133,6 +145,7 @@ impl Config {
+ 
+         Ok(Self {
+             host,
++            trusted_cert,
+             port: file.port.unwrap_or(cli.port),
+             realm: if !cli.realm.is_empty() {
+                 cli.realm
+diff --git a/src/control.rs b/src/control.rs
+index e7b312a..405c017 100644
+--- a/src/control.rs
++++ b/src/control.rs
+@@ -40,7 +40,10 @@ impl SessionState {
+         let client = Client::builder()
+             .cookie_store(true)
+             .default_headers(headers)
+-            .danger_accept_invalid_certs(config.insecure)
++            .use_preconfigured_tls(crate::gateway_tls::client(&config))
++            .https_only(true)
++            .redirect(reqwest::redirect::Policy::none())
++            .timeout(std::time::Duration::from_secs(45))
+             .build()
+             .context("build HTTP client")?;
+ 
+@@ -132,6 +135,9 @@ async fn authenticate_saml(state: &Arc<SessionState>, session_id: &str) -> Resul
+         .await
+         .context("SAML auth_id request")?;
+     let status = resp.status();
++    if status.is_client_error() || status.is_server_error() {
++        bail!("HTTP status code {}", status.as_u16());
++    }
+     store_cookie_from_headers(state, resp.headers()).await;
+     let body = resp.text().await.unwrap_or_default();
+     debug!(%status, body_len = body.len(), "SAML auth_id response");
+@@ -174,9 +180,12 @@ async fn authenticate_password(state: &Arc<SessionState>) -> Result<()> {
+         .await
+         .context("logincheck request")?;
+     let status = resp.status();
++    if status.is_client_error() || status.is_server_error() {
++        bail!("HTTP status code {}", status.as_u16());
++    }
+     store_cookie_from_headers(state, resp.headers()).await;
+     let text = resp.text().await.unwrap_or_default();
+-    debug!(%status, body = %text, "logincheck response");
++    debug!(%status, "logincheck response");
+     parse_auth_ret(&text)?;
+     Ok(())
+ }
+diff --git a/src/lib.rs b/src/lib.rs
+index e36ddd2..3fdbecc 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -1,8 +1,10 @@
+ #![deny(unused)]
+ 
++mod gateway_tls;
+ pub mod admin;
+ pub mod auth;
+-pub mod bridge;
++mod bridge;
++mod tunnel_health;
+ pub mod config;
+ pub mod control;
+ pub mod ppp;
+diff --git a/src/main.rs b/src/main.rs
+index 42ee541..9f94667 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -1,8 +1,21 @@
+-use anyhow::Result;
++pub mod diagnostics;
+ 
+ #[tokio::main]
+-async fn main() -> Result<()> {
++async fn main() {
+     fortirustvpn::init_tracing();
++    if let Err(err) = run().await {
++        // Format the chain only in memory. Do not write URLs, credentials,
++        // response bodies or arbitrary server-provided text to the log.
++        let summary = diagnostics::diagnose(&format!("ERROR: {err:#}"))
++            .map(|(_, detail)| detail.reason)
++            .filter(|message| message.is_ascii())
++            .unwrap_or_else(|| "Unclassified client error".into());
++        println!("TUNNELMEND_DIAG {summary}");
++        std::process::exit(1);
++    }
++}
++
++async fn run() -> anyhow::Result<()> {
+     fortirustvpn::admin::require_admin()?;
+     fortirustvpn::run_console().await
+ }
+diff --git a/src/ppp.rs b/src/ppp.rs
+index e447a04..de94849 100644
+--- a/src/ppp.rs
++++ b/src/ppp.rs
+@@ -8,6 +8,7 @@ use crate::tunnel::TunnelStream;
+ 
+ const FORTI_MAGIC: u16 = 0x5050;
+ const PPP_IP: [u8; 2] = [0x00, 0x21];
++pub(crate) const LOCAL_MAGIC: [u8; 4] = [0x12, 0x34, 0x56, 0x78];
+ const PPP_LCP: [u8; 2] = [0xc0, 0x21];
+ const PPP_IPCP: [u8; 2] = [0x80, 0x21];
+ 
+@@ -174,9 +175,9 @@ async fn write_ppp(tunnel: &mut TunnelStream, ppp: &[u8]) -> Result<()> {
+ 
+ /// Minimal LCP ConfReq (magic number only), matching openfortivpn pppd noaccomp/nopcomp.
+ fn build_lcp_conf_req(id: u8) -> Vec<u8> {
+-    vec![
+-        0xc0, 0x21, 0x01, id, 0x00, 0x0a, 0x05, 0x06, 0x12, 0x34, 0x56, 0x78,
+-    ]
++    let mut request = vec![0xc0, 0x21, 0x01, id, 0x00, 0x0a, 0x05, 0x06];
++    request.extend_from_slice(&LOCAL_MAGIC);
++    request
+ }
+ 
+ fn conf_ack(req: &[u8]) -> Vec<u8> {
+diff --git a/src/runtime.rs b/src/runtime.rs
+index 165c1b3..ad45eee 100644
+--- a/src/runtime.rs
++++ b/src/runtime.rs
+@@ -19,6 +19,7 @@ pub const SESSION_EXPIRED: &str = "session expired";
+ 
+ pub fn init_tracing() {
+     tracing_subscriber::fmt()
++        .with_ansi(false)
+         .with_env_filter(
+             EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
+         )
+@@ -39,15 +40,29 @@ pub async fn run_console() -> Result<()> {
+     connect_loop(&config, &state).await
+ }
+ 
++async fn desktop_stop() {
++    if let Some(path) = std::env::var_os("TUNNELMEND_STOP") {
++        while !std::path::Path::new(&path).exists() {
++            tokio::time::sleep(std::time::Duration::from_millis(200)).await;
++        }
++    } else {
++        std::future::pending::<()>().await;
++    }
++}
++
+ async fn connect_loop(config: &Config, state: &Arc<SessionState>) -> Result<()> {
+     loop {
+         state.reset_expired();
+         let mut expired_rx = state.expired_receiver();
+ 
+-        let session = obtain_session(state, config).await?;
+-        let cookie = session.cookie;
+-
+-        let (tunnel, vpn_config) = TunnelStream::connect(config, &cookie).await?;
++        let (tunnel, vpn_config) = tokio::select! {
++            result = tokio::time::timeout(std::time::Duration::from_secs(90), async {
++                let session = obtain_session(state, config).await?;
++                TunnelStream::connect(config, &session.cookie).await
++            }) => result.context("Connection timed out")??,
++            _ = desktop_stop() => return Ok(()),
++        };
++        let ip = vpn_config.assigned_ipv4.context("no assigned IPv4")?;
+         let wintun = wintun::create_adapter(config)?;
+         let snapshot = system::apply(&wintun, &vpn_config).context("apply routing/DNS")?;
+ 
+@@ -55,8 +70,11 @@ async fn connect_loop(config: &Config, state: &Arc<SessionState>) -> Result<()>
+ 
+         let keepalive = tokio::spawn(keepalive_loop(Arc::clone(state)));
+ 
++        let (io, guard) = wintun.into_bridge_io();
+         let result = tokio::select! {
+-            r = bridge::run(wintun, tunnel) => r,
++            biased;
++            _ = desktop_stop() => Ok(()),
++            r = bridge::run(io, tunnel, ip) => r,
+             _ = tokio::signal::ctrl_c() => {
+                 info!("Ctrl+C received");
+                 Ok(())
+@@ -73,21 +91,22 @@ async fn connect_loop(config: &Config, state: &Arc<SessionState>) -> Result<()>
+             error!(%e, "restore system config failed");
+         }
+ 
++        guard.finish();
+         match result {
+             Ok(()) => {
+-                let _ = logout(state).await;
++                let _ = tokio::time::timeout(std::time::Duration::from_secs(2), logout(state)).await;
+                 info!("disconnected");
+                 break;
+             }
+             Err(e) if e.to_string() == SESSION_EXPIRED => {
+                 warn!("reconnecting after session expiry");
+                 if try_existing_session(state).await?.is_none() {
+-                    let _ = logout(state).await;
++                    let _ = tokio::time::timeout(std::time::Duration::from_secs(2), logout(state)).await;
+                     state.clear_cookie().await;
+                 }
+             }
+             Err(e) => {
+-                let _ = logout(state).await;
++                let _ = tokio::time::timeout(std::time::Duration::from_secs(2), logout(state)).await;
+                 return Err(e);
+             }
+         }
+diff --git a/src/system.rs b/src/system.rs
+index 2df7f39..1d01e5c 100644
+--- a/src/system.rs
++++ b/src/system.rs
+@@ -9,6 +9,7 @@ use crate::control::VpnConfig;
+ use crate::wintun::WintunHandle;
+ 
+ pub struct SystemSnapshot {
++    if_index: u32,
+     added_routes: Vec<String>,
+ }
+ 
+@@ -54,13 +55,15 @@ pub fn apply(_wintun: &WintunHandle, vpn_config: &VpnConfig) -> Result<SystemSna
+ 
+     if vpn_config.full_tunnel {
+         let route_spec = format!("0.0.0.0 mask 0.0.0.0 {}", assigned);
+-        add_route(&route_spec, if_index)?;
+-        added_routes.push(route_spec);
++        if add_route(&route_spec, if_index)? {
++            added_routes.push(route_spec);
++        }
+     } else {
+         for (dest, mask) in &vpn_config.split_routes {
+             let route_spec = format!("{dest} mask {mask} {}", assigned);
+-            add_route(&route_spec, if_index)?;
+-            added_routes.push(route_spec);
++            if add_route(&route_spec, if_index)? {
++                added_routes.push(route_spec);
++            }
+         }
+     }
+ 
+@@ -70,12 +73,20 @@ pub fn apply(_wintun: &WintunHandle, vpn_config: &VpnConfig) -> Result<SystemSna
+         warn!("no DNS servers in VPN config");
+     }
+ 
+-    Ok(SystemSnapshot { added_routes })
++    Ok(SystemSnapshot { if_index, added_routes })
+ }
+ 
+ pub fn restore(snapshot: &SystemSnapshot) -> Result<()> {
++    // Only remove routes added by this connection. Pass route.exe one
++    // argument per token, and scope deletion to the original interface.
++    let index = snapshot.if_index.to_string();
+     for route in &snapshot.added_routes {
+-        let _ = run_route(&["delete", &route.replace(" mask ", " ")]);
++        let mut args = vec!["delete"];
++        args.extend(route.split_whitespace());
++        args.extend(["if", index.as_str()]);
++        if let Err(e) = run_route(&args) {
++            warn!(%e, "VPN route cleanup failed");
++        }
+     }
+     let _ = run_netsh(&["interface", "ip", "set", "dns", ADAPTER_NAME, "dhcp"]);
+     debug!("system configuration restored");
+@@ -106,7 +117,7 @@ fn configure_dns(servers: &[Ipv4Addr]) -> Result<()> {
+     Ok(())
+ }
+ 
+-fn add_route(spec: &str, if_index: u32) -> Result<()> {
++fn add_route(spec: &str, if_index: u32) -> Result<bool> {
+     let parts: Vec<&str> = spec.split_whitespace().collect();
+     if parts.len() < 4 {
+         bail!("invalid route spec: {spec}");
+@@ -185,16 +196,16 @@ fn netsh_already_applied(output: &str) -> bool {
+     lower.contains("already exists") || lower.contains("object already exists")
+ }
+ 
+-fn run_route_idempotent(args: &[&str]) -> Result<()> {
++fn run_route_idempotent(args: &[&str]) -> Result<bool> {
+     debug!(?args, "route");
+     let output = Command::new("route").args(args).output().context("route")?;
+     if output.status.success() {
+-        return Ok(());
++        return Ok(true);
+     }
+     let stderr = String::from_utf8_lossy(&output.stderr);
+     if stderr.to_ascii_lowercase().contains("already exists") {
+         debug!(?args, "route: already exists");
+-        return Ok(());
++        return Ok(false);
+     }
+     bail!("route {:?} failed: {stderr}", args)
+ }
+diff --git a/src/tunnel.rs b/src/tunnel.rs
+index 9daeb02..ed2fa14 100644
+--- a/src/tunnel.rs
++++ b/src/tunnel.rs
+@@ -4,7 +4,6 @@ use std::task::{Context, Poll};
+ 
+ use anyhow::{bail, Context as AnyhowContext, Result};
+ use rustls::pki_types::ServerName;
+-use rustls::{ClientConfig, RootCertStore};
+ use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
+ use tokio::net::TcpStream;
+ use tokio_rustls::TlsConnector;
+@@ -73,7 +72,16 @@ async fn tls_connect(config: &Config) -> Result<tokio_rustls::client::TlsStream<
+         .await
+         .with_context(|| format!("TCP connect to {}:{}", config.host, config.port))?;
+ 
+-    let tls_config = build_tls_config(config.insecure)?;
++    // Probe the existing socket, not a separate TCP connection to the portal.
++    let socket = socket2::SockRef::from(&tcp);
++    let probe = socket2::TcpKeepalive::new()
++        .with_time(std::time::Duration::from_secs(10))
++        .with_interval(std::time::Duration::from_secs(5));
++    if socket.set_tcp_keepalive(&probe.clone().with_retries(3)).is_err() {
++        // Older Windows builds may not expose TCP_KEEPCNT.
++        socket.set_tcp_keepalive(&probe).context("TCP keepalive setup failed")?;
++    }
++    let tls_config = crate::gateway_tls::client(config);
+     let connector = TlsConnector::from(Arc::new(tls_config));
+     let server_name = ServerName::try_from(config.host.clone())
+         .map_err(|_| anyhow::anyhow!("invalid server name"))?;
+@@ -245,63 +253,6 @@ fn parse_content_length(header: &str) -> Option<usize> {
+     None
+ }
+ 
+-fn build_tls_config(insecure: bool) -> Result<ClientConfig> {
+-    if insecure {
+-        let cfg = ClientConfig::builder()
+-            .dangerous()
+-            .with_custom_certificate_verifier(Arc::new(NoVerifier))
+-            .with_no_client_auth();
+-        return Ok(cfg);
+-    }
+-
+-    let mut roots = RootCertStore::empty();
+-    roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
+-
+-    Ok(ClientConfig::builder()
+-        .with_root_certificates(roots)
+-        .with_no_client_auth())
+-}
+-
+-#[derive(Debug)]
+-struct NoVerifier;
+-
+-impl rustls::client::danger::ServerCertVerifier for NoVerifier {
+-    fn verify_server_cert(
+-        &self,
+-        _end_entity: &rustls::pki_types::CertificateDer<'_>,
+-        _intermediates: &[rustls::pki_types::CertificateDer<'_>],
+-        _server_name: &ServerName<'_>,
+-        _ocsp_response: &[u8],
+-        _now: rustls::pki_types::UnixTime,
+-    ) -> Result<rustls::client::danger::ServerCertVerified, rustls::Error> {
+-        Ok(rustls::client::danger::ServerCertVerified::assertion())
+-    }
+-
+-    fn verify_tls12_signature(
+-        &self,
+-        _message: &[u8],
+-        _cert: &rustls::pki_types::CertificateDer<'_>,
+-        _dss: &rustls::DigitallySignedStruct,
+-    ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
+-        Ok(rustls::client::danger::HandshakeSignatureValid::assertion())
+-    }
+-
+-    fn verify_tls13_signature(
+-        &self,
+-        _message: &[u8],
+-        _cert: &rustls::pki_types::CertificateDer<'_>,
+-        _dss: &rustls::DigitallySignedStruct,
+-    ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
+-        Ok(rustls::client::danger::HandshakeSignatureValid::assertion())
+-    }
+-
+-    fn supported_verify_schemes(&self) -> Vec<rustls::SignatureScheme> {
+-        rustls::crypto::ring::default_provider()
+-            .signature_verification_algorithms
+-            .supported_schemes()
+-    }
+-}
+-
+ impl AsyncRead for TunnelStream {
+     fn poll_read(
+         mut self: Pin<&mut Self>,
+diff --git a/src/wintun.rs b/src/wintun.rs
+index 496ea8f..b9a49e1 100644
+--- a/src/wintun.rs
++++ b/src/wintun.rs
+@@ -1,4 +1,4 @@
+-use std::sync::mpsc::{self, SyncSender};
++use tokio::sync::mpsc::{self, Sender};
+ use std::sync::Arc;
+ use std::thread::{self, JoinHandle};
+ use std::time::Duration;
+@@ -20,13 +20,14 @@ pub struct WintunHandle {
+ pub(crate) struct WintunBridge {
+     session: Arc<Session>,
+     recv_rx: tokio::sync::mpsc::Receiver<Vec<u8>>,
+-    send_tx: SyncSender<Vec<u8>>,
++    send_tx: Sender<Vec<u8>>,
+     threads: WintunThreads,
+ }
+ 
+ pub(crate) struct WintunBridgeIo {
++    pub adapter: Arc<Adapter>,
+     pub recv_rx: tokio::sync::mpsc::Receiver<Vec<u8>>,
+-    pub send_tx: SyncSender<Vec<u8>>,
++    pub send_tx: Sender<Vec<u8>>,
+ }
+ 
+ pub(crate) struct WintunBridgeGuard {
+@@ -52,7 +53,7 @@ impl WintunHandle {
+             threads,
+         } = self.bridge;
+         (
+-            WintunBridgeIo { recv_rx, send_tx },
++            WintunBridgeIo { adapter: session.get_adapter(), recv_rx, send_tx },
+             WintunBridgeGuard {
+                 shutdown: WintunShutdown { session, threads },
+             },
+@@ -75,10 +76,6 @@ impl WintunBridgeGuard {
+     }
+ }
+ 
+-pub fn send_packet(send_tx: &SyncSender<Vec<u8>>, data: Vec<u8>) -> Result<()> {
+-    send_tx.send(data).context("wintun send channel closed")
+-}
+-
+ pub fn create_adapter(config: &Config) -> Result<WintunHandle> {
+     let dll_path = config
+         .wintun_dll_path
+@@ -94,7 +91,7 @@ pub fn create_adapter(config: &Config) -> Result<WintunHandle> {
+     let session = Arc::new(session);
+ 
+     let (recv_tx, recv_rx) = tokio::sync::mpsc::channel(RECV_CHANNEL_SIZE);
+-    let (send_tx, send_rx) = mpsc::sync_channel(SEND_CHANNEL_SIZE);
++    let (send_tx, send_rx) = mpsc::channel(SEND_CHANNEL_SIZE);
+ 
+     let read_session = Arc::clone(&session);
+     let recv = thread::Builder::new()
+@@ -189,8 +186,8 @@ fn recv_loop(session: Arc<Session>, tx: tokio::sync::mpsc::Sender<Vec<u8>>) {
+     }
+ }
+ 
+-fn send_loop(session: Arc<Session>, rx: mpsc::Receiver<Vec<u8>>) {
+-    while let Ok(data) = rx.recv() {
++fn send_loop(session: Arc<Session>, mut rx: mpsc::Receiver<Vec<u8>>) {
++    while let Some(data) = rx.blocking_recv() {
+         if write_packet(&session, &data).is_err() {
+             break;
+         }

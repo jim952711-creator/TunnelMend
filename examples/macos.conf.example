@@ -1,0 +1,6 @@
+# 演示数据。请向管理员核对真实网关、端口和证书指纹。
+host = vpn.example.org
+port = 443
+username = demo-user
+password = YOUR_PASSWORD_HERE
+trusted-cert = 0000000000000000000000000000000000000000000000000000000000000000
