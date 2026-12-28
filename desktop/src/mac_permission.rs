@@ -129,7 +129,7 @@ end run"#,include_str!("mac-permission.sh")]);
         let hash = code_hash().ok_or("请使用 DMG 中已签名的 TunnelMend")?;
         folder = tempfile::tempdir().map_err(|_| PREPARE)?;
         let sums = prepare(folder.path(), client)?;
-        cmd.args(["允许本机当前用户通过此版本 TunnelMend 连接和断开公司 VPN？将安装按需启动的授权组件，可在连接配置中撤销。","grant",&uid().to_string(),hash]).arg(folder.path()).arg(sums);
+        cmd.args(["允许本机当前用户通过此版本 TunnelMend 连接和断开公司 VPN？将安装按需启动的「TunnelMend Helper」，可在连接配置中撤销。","grant",&uid().to_string(),hash]).arg(folder.path()).arg(sums);
     } else {
         cmd.args(["撤销 TunnelMend 的始终允许权限，并移除授权组件？", "revoke"]);
     }

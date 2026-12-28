@@ -2,7 +2,7 @@
 
 **A FortiGate SSL VPN desktop client for macOS and Windows.** TunnelMend checks whether your tunnel is still working and reconnects when it drops. The app interface is in Simplified Chinese.
 
-[简体中文](#简体中文) · [Download v0.1.0](https://github.com/jim952711-creator/TunnelMend/releases/tag/v0.1.0) · [Build from source](desktop/README.md) · [Report an issue](https://github.com/jim952711-creator/TunnelMend/issues)
+[简体中文](#简体中文) · [Download v0.1.1](https://github.com/jim952711-creator/TunnelMend/releases/tag/v0.1.1) · [Build from source](desktop/README.md) · [Report an issue](https://github.com/jim952711-creator/TunnelMend/issues)
 
 If TunnelMend helps you, please give the project a ⭐️ on GitHub!
 
@@ -20,16 +20,18 @@ TunnelMend supports password-based FortiGate SSL VPN access. It uses [openfortiv
 
 | Platform | Installer | Requirements |
 | --- | --- | --- |
-| macOS 12 or later · Apple silicon and Intel | [Universal DMG](https://github.com/jim952711-creator/TunnelMend/releases/download/v0.1.0/TunnelMend-macOS-universal-0.1.0.dmg) | Install openfortivpn separately. The app is ad hoc signed and has not been notarized by Apple. |
-| Windows 10 or 11 · x64 | [Windows installer](https://github.com/jim952711-creator/TunnelMend/releases/download/v0.1.0/TunnelMend-Windows-x64-Setup-0.1.0.exe) | Chinese fonts, OpenGL and internet access to download Wintun. The installer is unsigned. |
+| macOS 12 or later · Apple silicon and Intel | [Universal DMG](https://github.com/jim952711-creator/TunnelMend/releases/download/v0.1.1/TunnelMend-macOS-universal-0.1.1.dmg) | Install openfortivpn separately. The app is ad hoc signed and has not been notarized by Apple. |
+| Windows 10 or 11 · x64 | [Windows installer v0.1.0](https://github.com/jim952711-creator/TunnelMend/releases/download/v0.1.1/TunnelMend-Windows-x64-Setup-0.1.0.exe) | Chinese fonts, OpenGL and internet access to download Wintun. The installer is unsigned. |
 
-Both platforms require administrator approval. Before opening the installer, compare its SHA-256 hash with [SHA256SUMS.txt](https://github.com/jim952711-creator/TunnelMend/releases/download/v0.1.0/SHA256SUMS.txt).
+Both platforms require administrator approval. Before opening the installer, compare its SHA-256 hash with [SHA256SUMS.txt](https://github.com/jim952711-creator/TunnelMend/releases/download/v0.1.1/SHA256SUMS.txt).
 
 **macOS** · Run this in the download directory, then open the DMG and drag TunnelMend into Applications. Install the client with `brew install openfortivpn` or click **安装组件** if Homebrew is available.
 
 ```sh
-shasum -a 256 TunnelMend-macOS-universal-0.1.0.dmg
+shasum -a 256 TunnelMend-macOS-universal-0.1.1.dmg
 ```
+
+**Upgrading on macOS** · If you enabled **始终允许**, disconnect and quit TunnelMend before replacing the app. Open **连接配置** and select **重新授权**. The background item named `control` will be replaced by **TunnelMend Helper**.
 
 **Windows** · Run this in PowerShell, then run the installer. It downloads Wintun 0.14.1 from the official site and verifies the archive before extracting the driver.
 
@@ -76,7 +78,7 @@ The software is provided as is under the [Apache License 2.0](LICENSE). Connecti
 
 **TunnelMend 是一款适用于 macOS 和 Windows 的 FortiGate SSL VPN 中文桌面客户端。** 它会检查隧道状态，在连接异常中断后自动重试。
 
-[下载 v0.1.0](https://github.com/jim952711-creator/TunnelMend/releases/tag/v0.1.0) · [源码与构建](desktop/README.md#简体中文) · [反馈问题](https://github.com/jim952711-creator/TunnelMend/issues)
+[下载 v0.1.1](https://github.com/jim952711-creator/TunnelMend/releases/tag/v0.1.1) · [源码与构建](desktop/README.md#简体中文) · [反馈问题](https://github.com/jim952711-creator/TunnelMend/issues)
 
 如果这个项目对您有帮助，请给个 ⭐️ 支持一下！
 
@@ -92,12 +94,14 @@ The software is provided as is under the [Apache License 2.0](LICENSE). Connecti
 
 ### 下载与安装
 
-两个平台都需要管理员授权。下载后请用[上方命令](#download-and-install)计算安装包的 SHA-256，并与 [SHA256SUMS.txt](https://github.com/jim952711-creator/TunnelMend/releases/download/v0.1.0/SHA256SUMS.txt) 核对。
+两个平台都需要管理员授权。下载后请用[上方命令](#download-and-install)计算安装包的 SHA-256，并与 [SHA256SUMS.txt](https://github.com/jim952711-creator/TunnelMend/releases/download/v0.1.1/SHA256SUMS.txt) 核对。
 
 | 平台 | 下载 | 安装说明 |
 | --- | --- | --- |
-| macOS 12 及以上，Apple 芯片和 Intel | [通用 DMG](https://github.com/jim952711-creator/TunnelMend/releases/download/v0.1.0/TunnelMend-macOS-universal-0.1.0.dmg) | 将 TunnelMend 拖入“应用程序”。使用 `brew install openfortivpn` 安装客户端，或在已安装 Homebrew 时点击“安装组件”。应用采用临时签名，未经 Apple 公证。 |
-| Windows 10 / 11 x64 | [安装程序](https://github.com/jim952711-creator/TunnelMend/releases/download/v0.1.0/TunnelMend-Windows-x64-Setup-0.1.0.exe) | 需要中文字体和 OpenGL 支持。安装程序未做发布者签名，安装时会联网从官网下载 Wintun 0.14.1 并校验压缩包。 |
+| macOS 12 及以上，Apple 芯片和 Intel | [通用 DMG](https://github.com/jim952711-creator/TunnelMend/releases/download/v0.1.1/TunnelMend-macOS-universal-0.1.1.dmg) | 将 TunnelMend 拖入“应用程序”。使用 `brew install openfortivpn` 安装客户端，或在已安装 Homebrew 时点击“安装组件”。应用采用临时签名，未经 Apple 公证。 |
+| Windows 10 / 11 x64 | [安装程序 v0.1.0](https://github.com/jim952711-creator/TunnelMend/releases/download/v0.1.1/TunnelMend-Windows-x64-Setup-0.1.0.exe) | 需要中文字体和 OpenGL 支持。安装程序未做发布者签名，安装时会联网从官网下载 Wintun 0.14.1 并校验压缩包。 |
+
+**macOS 升级提示** · 如果已开启“始终允许”，请先断开连接并退出 TunnelMend。替换应用后，打开“连接配置”，点击“重新授权”。后台项目中的 `control` 将更新为 **TunnelMend Helper**。
 
 ### 第一次连接
 

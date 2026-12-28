@@ -1,4 +1,5 @@
 """Exercise real on-demand launchd sockets and code requirements without root or VPN traffic."""
+import plistlib
 import os, subprocess, tempfile, socket, time, re, uuid, platform
 from pathlib import Path
 os.chdir(Path(__file__).resolve().parents[1])
@@ -54,7 +55,13 @@ with tempfile.TemporaryDirectory(dir=Path.home()/'Library/Caches') as d:
         try: invoke(b'?')
         except (AssertionError,ConnectionResetError): pass
         else: raise AssertionError('accepted untrusted client')
+        # Re-grant replaces the old helper without leaving a second login item.
+        (control/'TunnelMend Helper').rename(control/'control')
         run('grant')
+        helper=control/'TunnelMend Helper'
+        assert plistlib.loads(daemon.read_bytes())['ProgramArguments'][0]==str(helper)
+        assert os.access(helper,os.X_OK) and not (control/'control').exists()
+        command('/usr/bin/codesign','--verify','--strict',helper)
         assert (os.stat(sockname).st_mode & 0o777)==0o600
         assert invoke(b'?')==b''
         profile=b'host = vpn.example.org\nport = 10443\nusername = demo\npassword = test=x\ntrusted-cert = '+b'a'*64+b'\n'

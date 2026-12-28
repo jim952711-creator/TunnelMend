@@ -46,7 +46,10 @@ for file in control service.sh openfortivpn ssl.dylib crypto.dylib; do
 done
 actual=$(cd "$stage"; shasum -a 256 control service.sh openfortivpn ssl.dylib crypto.dylib)
 [ "$actual" = "$expected" ] || fail HELPER
-chmod 700 "$stage/control" "$stage/openfortivpn"
+# macOS uses the installed executable name in Login Items.
+helper="TunnelMend Helper"
+mv "$stage/control" "$stage/$helper"
+chmod 700 "$stage/$helper" "$stage/openfortivpn"
 printf '%s %s\n' "$uid" "$hash" > "$stage/owner"
 chmod 644 "$stage/owner"
 chmod 755 "$stage"
@@ -54,7 +57,7 @@ job=$stage/control.plist
 plutil -create xml1 "$job"
 plutil -insert Label -string "$label" "$job"
 plutil -insert ProgramArguments -array "$job"
-plutil -insert ProgramArguments.0 -string "$dest/control" "$job"
+plutil -insert ProgramArguments.0 -string "$dest/$helper" "$job"
 plutil -insert ProgramArguments.1 -string "$uid" "$job"
 plutil -insert ProgramArguments.2 -string "$hash" "$job"
 plutil -insert Sockets -dictionary "$job"

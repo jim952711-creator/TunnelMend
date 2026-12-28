@@ -4,7 +4,7 @@
 
 The desktop app uses Rust and egui. Local profile handling lives in [profile.rs](src/profile.rs) and error summaries in [diagnostics.rs](src/diagnostics.rs). Building and testing require no VPN credentials.
 
-## Build v0.1.0
+## Build v0.1.1
 
 On macOS, install Xcode Command Line Tools, stable Rust, Git, Python 3, uv and NSIS. From the repository root, run the following commands.
 
@@ -34,7 +34,7 @@ python3 scripts/test-windows-worker.py
 
 ## System integration
 
-- **macOS** uses launchd and openfortivpn. The worker monitors the PPP process, interface and address, with LCP echo checks on compatible gateways. The optional persistent permission requires Xcode Command Line Tools. Disconnect and revoke it before removing the app.
+- **macOS** uses launchd and openfortivpn. The worker monitors the PPP process, interface and address, with LCP echo checks on compatible gateways. The optional persistent permission requires Xcode Command Line Tools. In macOS Login Items, look for **TunnelMend Helper**. Disconnect and revoke the permission before removing the app.
 - **Windows** uses the on-demand `TunnelMendDesktop` task, Wintun and a worker progress timeout. Login and tunnel setup verify the configured certificate fingerprint and validity period. Quit from the tray before uninstalling. The uninstaller removes local app settings and logs.
 
 ## Third-party components
@@ -52,7 +52,7 @@ python3 scripts/test-windows-worker.py
 
 Rust 和 egui 实现中文界面。`src/profile.rs` 负责读写本地配置，`src/diagnostics.rs` 将识别出的错误映射成摘要。配置文件独立于旧版脚本。构建不需要 VPN 账号或真实网关。
 
-## 构建 v0.1.0
+## 构建 v0.1.1
 
 在 macOS 上安装 Xcode 命令行工具、稳定版 Rust、Git、Python 3、uv 和 NSIS。从仓库根目录执行以下命令。
 
@@ -84,7 +84,7 @@ python3 scripts/test-windows-worker.py
 
 ## 平台行为
 
-**macOS** 通过 launchd 按需启动 openfortivpn，检测 PPP 进程、网卡和地址。优先使用 PPP LCP 回显。网关不兼容时回退到本地检查。配置中的指纹作为 openfortivpn 的 `trusted-cert` 传入。可选的“始终允许”组件需要 Xcode 命令行工具。升级或卸载前先断开并撤销授权，升级后按需重新授权。卸载应用后如不再使用，可手动删除本机的 `desktop.conf`。
+**macOS** 通过 launchd 按需启动 openfortivpn，检测 PPP 进程、网卡和地址。优先使用 PPP LCP 回显。网关不兼容时回退到本地检查。配置中的指纹作为 openfortivpn 的 `trusted-cert` 传入。可选的“始终允许”组件需要 Xcode 命令行工具。该组件在 macOS 登录项中显示为 **TunnelMend Helper**。升级后请在“连接配置”中重新授权。卸载前先断开并撤销授权。卸载应用后如不再使用，可手动删除本机的 `desktop.conf`。
 
 **Windows** 使用按需计划任务 `TunnelMendDesktop`，通过 Wintun、PPP 回显和后台进度监控判断连接是否异常。登录和隧道建立都会核对配置中的网关、证书指纹和有效期。卸载前先通过托盘退出。卸载程序会删除桌面版配置和日志。
 
