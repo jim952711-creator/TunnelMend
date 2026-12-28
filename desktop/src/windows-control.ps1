@@ -21,7 +21,16 @@ switch ($env:TUNNELMEND_ACTION) {
             $adapter = Get-NetAdapter -Name FortiRustVPN -ErrorAction SilentlyContinue
             $up = $adapter.Status -eq 'Up' -and [bool](Get-NetIPAddress -InterfaceAlias FortiRustVPN -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object { $_.IPAddress -notlike '169.254.*' })
         }
-        Write-Output "$active|$up|$elapsed"
+        $traffic = ''
+        if ($up) {
+            try {
+                $stats = Get-NetAdapterStatistics -Name FortiRustVPN -ErrorAction Stop
+                $traffic = "|$($process.Id):$($adapter.ifIndex)|$($stats.ReceivedBytes)|$($stats.SentBytes)"
+            } catch {
+                # Missing interface counters must not change VPN status.
+            }
+        }
+        Write-Output "$active|$up|$elapsed$traffic"
     }
     'start' {
         if (Test-Active) { return }

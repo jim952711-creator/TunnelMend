@@ -25,6 +25,7 @@ pub struct Status {
     pub running: bool,
     pub can_install: bool,
     pub connected: bool,
+    pub traffic: Option<crate::traffic::Sample>,
     pub uptime: Option<String>,
     pub error: Option<String>,
     pub events: Vec<Event>,

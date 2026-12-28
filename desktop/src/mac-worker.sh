@@ -167,8 +167,8 @@ while :; do
             missed=0
             checks=$((checks + 1))
             if [ ! -f "$status" ]; then
-                # Only publish the client PID, never IPs or login information.
-                printf '%s\n' "$pid" > "$dir/ready" && chmod 644 "$dir/ready" && mv -f "$dir/ready" "$status"
+                # Publish only the client PID and validated PPP name.
+                printf '%s %s\n' "$pid" "$iface" > "$dir/ready" && chmod 644 "$dir/ready" && mv -f "$dir/ready" "$status"
             fi
         else
             missed=$((missed + 1))

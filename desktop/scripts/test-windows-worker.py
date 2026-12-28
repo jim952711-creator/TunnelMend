@@ -52,7 +52,16 @@ exit 1
     # Exercise the same script with mock cmdlets. Never register a real task.
     mocks = r"""
 function Get-ScheduledTask { if ($TaskName -eq 'TunnelMendCLI') { return }; [pscustomobject]@{ State=$env:STATE } }
-function Get-Process { }
+function Get-Process {
+    if ($env:STATE -in 'Online','NoStats') { [pscustomobject]@{ Path=$exe; Id=123; StartTime=(Get-Date) } }
+}
+function Get-NetAdapter { [pscustomobject]@{ Status='Up'; ifIndex=19 } }
+function Get-NetIPAddress { [pscustomobject]@{ IPAddress='10.0.0.1' } }
+function Get-NetAdapterStatistics {
+    param($Name)
+    if ($Name -ne 'FortiRustVPN' -or $env:STATE -eq 'NoStats') { throw 'unavailable' }
+    [pscustomobject]@{ ReceivedBytes=5000000000; SentBytes=2500 }
+}
 function Start-Sleep { }
 function New-ScheduledTaskAction { }
 function New-ScheduledTaskSettingsSet { }
@@ -67,6 +76,8 @@ function Stop-ScheduledTask { $env:STATE='Ready' }
         return run('-Command',body,cwd=tmp,TUNNELMEND_ACTION=cmd,TUNNELMEND_HOME=str(tmp),STATE=state)
     assert action('status','Ready') == 'False|False|'
     assert action('status','Running') == 'True|False|'
+    assert action('status','Online').split('|')[3:] == ['123:19','5000000000','2500']
+    assert action('status','NoStats').startswith('True|True|')
     action('start','Ready')
     assert not (data/'stop').exists()
     action('stop','Running')

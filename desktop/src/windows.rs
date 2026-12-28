@@ -41,14 +41,21 @@ fn control(action: &str) -> Result<String, String> {
 pub fn status() -> Result<Status, String> {
     let line = control("status")?;
     let fields: Vec<_> = line.split('|').collect();
-    if fields.len() != 3 {
+    if !matches!(fields.len(), 3 | 6) {
         return Err("无法读取计划任务状态".into());
     }
     let log = dir().join("data/vpn.log");
+    let connected = fields[0] == "True" && fields[1] == "True";
+    let traffic = if connected && fields.len() == 6 {
+        crate::traffic::Sample::read(fields[3].to_owned(), fields[4], fields[5])
+    } else {
+        None
+    };
     Ok(Status {
         can_install: false,
         running: fields[0] == "True",
-        connected: fields[0] == "True" && fields[1] == "True",
+        connected,
+        traffic,
         uptime: fields[2].parse().ok().map(duration),
         events: logs(&log),
         error: None,

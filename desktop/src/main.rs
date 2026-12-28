@@ -1,10 +1,13 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 mod art;
 mod backend;
+mod dashboard;
 #[cfg(target_os = "macos")]
 mod mac_menu;
 mod menu;
 mod profile;
+mod time_filter;
+mod traffic;
 #[cfg(windows)]
 mod windows_tray;
 
@@ -25,8 +28,11 @@ fn main() -> eframe::Result<()> {
     if windows_tray::restore_existing() {
         return Ok(());
     }
+    let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/icon.png"))
+        .expect("embedded application icon");
     let options = eframe::NativeOptions {
         viewport: ViewportBuilder::default()
+            .with_icon(icon)
             .with_inner_size([800., 616.])
             .with_min_inner_size([740., 605.])
             .with_max_inner_size([1100., 900.]),
@@ -78,6 +84,7 @@ fn style(ctx: &Context) {
 #[derive(PartialEq, Clone, Copy)]
 enum Tab {
     Home,
+    Traffic,
     Settings,
     Events,
     #[cfg(target_os = "macos")]
@@ -115,6 +122,7 @@ struct App {
     profile: Profile,
     form: Profile,
     state: Status,
+    dashboard: dashboard::Dashboard,
     ready: bool,
     busy: bool,
     message: Option<(bool, String)>,
@@ -131,6 +139,9 @@ impl App {
         let (tx, requests) = channel();
         let (replies, rx) = channel();
         let repaint = ctx.clone();
+        let (traffic_tx, views) =
+            traffic::start(ctx.clone(), backend::config().with_file_name("traffic-v1"));
+        let dashboard = dashboard::Dashboard::new(traffic_tx.clone(), views);
         std::thread::spawn(move || {
             let mut cmd = Command::Poll;
             loop {
@@ -149,7 +160,12 @@ impl App {
                         }
                     })),
                 };
-                let state = backend::status();
+                let mut state = backend::status();
+                let sample = state.as_mut().ok().and_then(|s| s.traffic.take());
+                let _ = traffic_tx.send(traffic::Request::Sample(
+                    sample,
+                    chrono::Utc::now().timestamp_millis(),
+                ));
                 let waiting = state.as_ref().is_ok_and(|s| s.running && !s.connected);
                 if replies.send(Reply { state, action }).is_err() {
                     break;
@@ -175,6 +191,7 @@ impl App {
             profile: profile.clone(),
             form: profile,
             state: Status::default(),
+            dashboard,
             ready: false,
             busy: false,
             message,
@@ -202,6 +219,7 @@ impl App {
     }
 
     fn poll(&mut self) {
+        self.dashboard.poll();
         while let Ok(reply) = self.rx.try_recv() {
             let verified = reply
                 .state
@@ -308,13 +326,14 @@ impl App {
         text(&p, pos2(74., y), L, "TunnelMend", 22., INK);
         for (i, (tab, name)) in [
             (Tab::Home, "连接概览"),
+            (Tab::Traffic, "流量看板"),
             (Tab::Settings, "连接配置"),
             (Tab::Events, "运行记录"),
         ]
         .into_iter()
         .enumerate()
         {
-            let c = pos2(r.right() - 324. + i as f32 * 103., y);
+            let c = pos2(r.right() - 427. + i as f32 * 103., y);
             let b = Rect::from_center_size(c, vec2(94., 36.));
             let response = hit(ui, b, name);
             let selected = tab == self.tab;
@@ -418,7 +437,33 @@ impl App {
             rgb(186, 223, 224),
         );
         text(&p, pos2(x, y + 83.), L, status, 36., WHITE);
-        text(&p, pos2(x, y + 125.), L, caption, 15., rgb(205, 227, 232));
+        if self.state.connected && !self.busy && self.quit == Quit::Idle {
+            let area = Rect::from_min_size(pos2(x, y + 110.), vec2(340., 30.));
+            let link = hit(ui, area, "open traffic").on_hover_text("查看流量看板");
+            let summary = self.dashboard.view.current.map_or_else(
+                || "VPN 隧道已建立   ·   查看流量看板  ›".to_owned(),
+                |[down, up]| {
+                    format!(
+                        "下载 {}     上传 {}   ›",
+                        traffic::speed(down),
+                        traffic::speed(up)
+                    )
+                },
+            );
+            text(
+                &p,
+                area.left_center(),
+                L,
+                summary,
+                15.,
+                if link.hovered() { MINT } else { WHITE },
+            );
+            if link.clicked() {
+                self.tab = Tab::Traffic;
+            }
+        } else {
+            text(&p, pos2(x, y + 125.), L, caption, 15., rgb(205, 227, 232));
+        }
         let btn = Rect::from_min_size(pos2(x, y + 156.), vec2(130., 40.));
         let left = hit(ui, btn, "toggle");
         let center = pos2(hero.right() - 158., hero.center().y);
@@ -884,7 +929,7 @@ impl App {
         }
     }
 }
-fn hit(ui: &mut Ui, r: Rect, id: &str) -> Response {
+fn hit(ui: &mut Ui, r: Rect, id: impl std::hash::Hash) -> Response {
     ui.interact(r, ui.id().with(id), Sense::click())
         .on_hover_cursor(CursorIcon::PointingHand)
 }
@@ -972,6 +1017,7 @@ impl eframe::App for App {
                 let body = Rect::from_min_max(r.min + vec2(26., 90.), r.max - vec2(26., 40.));
                 match self.tab {
                     Tab::Home => self.home(ui, body),
+                    Tab::Traffic => self.dashboard.show(ui, body, &self.state, self.ready),
                     Tab::Settings => self.settings(ui, body),
                     Tab::Events => self.events(ui, body, false),
                     #[cfg(target_os = "macos")]
@@ -1043,6 +1089,7 @@ mod tests {
                 form: profile.clone(),
                 profile,
                 state: Status::default(),
+                dashboard: dashboard::Dashboard::default(),
                 ready: true,
                 busy: false,
                 message: None,
@@ -1305,6 +1352,11 @@ mod tests {
                 );
             }
         };
+        click(&mut app, pos2(476., 35.));
+        assert!(app.tab == Tab::Traffic);
+        assert!(requests.try_recv().is_err());
+        click(&mut app, pos2(373., 35.));
+        assert!(app.tab == Tab::Home);
         click(&mut app, pos2(616., 204.));
         assert!(matches!(requests.try_recv(), Ok(Command::Switch(true))));
         click(&mut app, pos2(579., 35.));

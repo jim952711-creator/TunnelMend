@@ -133,16 +133,64 @@ pub fn status() -> Result<Status, String> {
         child.lines().next().unwrap_or_default().to_owned()
     };
     st.uptime = output("/bin/ps", &["-o", "etime=", "-p", &child]).and_then(|s| process_time(&s));
-    // The new worker checks its own interface and publishes only its client PID.
-    // Retain the previous status check for an already running older service.
-    st.connected = output("/usr/bin/pgrep", &["-P", &child, "-x", "pppd"]).is_some()
-        && if job.contains(CONNECTED) {
-            std::fs::read_to_string(CONNECTED).is_ok_and(|pid| pid.trim() == child)
-        } else {
-            output("/sbin/ifconfig", &["-lu"])
-                .is_some_and(|s| s.split_whitespace().any(|i| i.starts_with("ppp")))
-        };
+    if output("/usr/bin/pgrep", &["-P", &child, "-x", "pppd"]).is_none() {
+        return Ok(st);
+    }
+    let marker = std::fs::read_to_string(CONNECTED).unwrap_or_default();
+    let mut fields = marker.split_whitespace();
+    let iface = if job.contains(CONNECTED) {
+        st.connected = fields.next() == Some(child.as_str());
+        fields.next()
+    } else {
+        st.connected = output("/sbin/ifconfig", &["-lu"])
+            .is_some_and(|s| s.split_whitespace().any(|i| i.starts_with("ppp")));
+        None
+    };
+    if st.connected {
+        st.traffic = output("/usr/sbin/netstat", &["-ibn"])
+            .and_then(|table| ppp_sample(&table, &child, iface));
+    }
     Ok(st)
+}
+
+// Only the link row has interface counters. Older workers published just
+// the PID, so skip sampling if they cannot be matched unambiguously.
+fn ppp_sample(table: &str, pid: &str, iface: Option<&str>) -> Option<crate::traffic::Sample> {
+    let mut links = table
+        .lines()
+        .map(|line| line.split_whitespace().collect::<Vec<_>>())
+        .filter(|row| {
+            row.len() >= 3
+                && row[2].starts_with("<Link#")
+                && row[0]
+                    .strip_prefix("ppp")
+                    .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+                && iface.is_none_or(|name| row[0] == name)
+        });
+    let row = links.next()?;
+    if links.next().is_some() || row.len() < 10 {
+        return None;
+    }
+    // Address may be blank. The last seven columns are Ipkts, Ierrs,
+    // Ibytes, Opkts, Oerrs, Obytes, Coll.
+    let tail = &row[row.len() - 7..];
+    crate::traffic::Sample::read(format!("{pid}:{}:{}", row[0], row[2]), tail[2], tail[5])
+}
+
+#[test]
+fn reads_only_the_selected_ppp_link() {
+    let one = "en0 1500 <Link#4> aa:bb 50 0 100 22 0 70 0
+ppp0 1354 <Link#23> 10 0 5000000000 9 42 120 0
+ppp0 1354 10 10.0.0.1 10 - 5000000000 9 - 120 -";
+    assert_eq!(
+        ppp_sample(one, "23", None).unwrap().bytes,
+        [5_000_000_000, 120]
+    );
+    assert!(ppp_sample(one, "23", Some("ppp7")).is_none());
+    let two = format!("{one}\nppp7 1354 <Link#25> 1 0 2 3 0 4 0");
+    assert!(ppp_sample(&two, "23", None).is_none());
+    assert_eq!(ppp_sample(&two, "23", Some("ppp7")).unwrap().bytes, [2, 4]);
+    assert!(ppp_sample("ppp7 1354 <Link#25> 1", "23", None).is_none());
 }
 
 fn service_script() -> String {

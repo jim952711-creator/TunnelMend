@@ -1,12 +1,13 @@
 [package]
 name = "tunnelmend"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 publish = false
 license = "Apache-2.0"
 authors = ["Jim <jim952711@gmail.com>"]
 
 [dependencies]
+chrono = { version = "0.4.42", default-features = false, features = ["clock"] }
 eframe = { version = "0.31.1", default-features = false, features = ["glow", "default_fonts"] }
 toml_edit = "0.22.27"
 tempfile = "3.19"

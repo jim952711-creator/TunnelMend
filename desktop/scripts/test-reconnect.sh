@@ -59,7 +59,7 @@ attempt(){
 }
 ready(){
   for i in {1..80}; do
-    if [[ -f "$status" ]] && [[ $(cat "$status") = $(tail -1 "$TEST_DIR/pids" | cut -d' ' -f1) ]]; then return; fi
+    if [[ -f "$status" ]] && [[ $(cat "$status") = "$(tail -1 "$TEST_DIR/pids" | cut -d' ' -f1) ppp7" ]]; then return; fi
     /bin/sleep 0.05
   done
   echo "No healthy session"; exit 1

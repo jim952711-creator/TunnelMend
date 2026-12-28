@@ -7,7 +7,7 @@ export VPN_DMG_COMPACT=0
 if [[ ${1:-} = --compact ]]; then
   export VPN_DMG_COMPACT=1
   app=".build/compact/TunnelMend.app"
-  out="TunnelMend-macOS-universal-0.1.1.dmg"
+  out="TunnelMend-macOS-universal-0.1.2.dmg"
 fi
 codesign --verify --strict "$app"
 for cpu in arm64 x86_64; do lipo -archs "$app/Contents/MacOS/TunnelMend" | grep -qw "$cpu"; done
