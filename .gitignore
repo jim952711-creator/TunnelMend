@@ -17,6 +17,7 @@
 config
 config.toml
 desktop.toml
+traffic-v1/
 *.plist.local
 *.zip
 *.dmg

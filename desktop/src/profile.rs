@@ -7,8 +7,11 @@ pub struct Profile {
     pub port: String,
     pub user: String,
     pub password: String,
+    pub keychain: bool,
     pub cert: String,
 }
+
+const KEYCHAIN_MARKER: &str = "# password-store = macos-keychain-v1";
 
 type Result<T> = std::result::Result<T, String>;
 
@@ -43,7 +46,9 @@ impl Profile {
         if !matches!(self.port.parse::<u16>(), Ok(1..)) {
             return Err("端口应为 1 到 65535 之间的整数".into());
         }
-        if self.user.is_empty() || self.password.is_empty() || self.password == "YOUR_PASSWORD_HERE"
+        if self.user.is_empty()
+            || (self.password.is_empty() && !(cfg!(target_os = "macos") && self.keychain))
+            || self.password == "YOUR_PASSWORD_HERE"
         {
             return Err("请填写用户名和密码".into());
         }
@@ -95,6 +100,7 @@ impl Profile {
                 p.port = port.to_string();
             }
         } else {
+            p.keychain = raw.lines().any(|line| line.trim() == KEYCHAIN_MARKER);
             let mut seen = std::collections::HashSet::new();
             for line in raw.lines() {
                 let Some((key, v)) = line.split_once('=') else {
@@ -114,6 +120,9 @@ impl Profile {
                 }
                 *field = v.trim().to_owned();
             }
+            if p.keychain && seen.contains("password") {
+                return Err("配置同时包含钥匙串标记和密码，请检查配置文件".into());
+            }
         }
         Ok(p)
     }
@@ -132,6 +141,9 @@ impl Profile {
         }
         let mut out = String::new();
         for line in raw.lines() {
+            if line.trim() == KEYCHAIN_MARKER {
+                continue;
+            }
             if !matches!(
                 line.split_once('=').map(|(k, _)| k.trim()),
                 Some("host" | "port" | "username" | "password" | "trusted-cert")
@@ -151,15 +163,68 @@ impl Profile {
                 out.push_str(&format!("{k} = {v}\n"));
             }
         }
+        if self.keychain {
+            out.push_str(KEYCHAIN_MARKER);
+            out.push('\n');
+        }
         Ok(out)
     }
 
+    #[cfg(target_os = "macos")]
+    pub fn for_connection(mut self, lookup: impl FnOnce(&Self) -> Result<String>) -> Result<Self> {
+        self.validate()?;
+        if self.keychain {
+            self.password = lookup(&self)?;
+            self.keychain = false;
+            self.validate()?;
+        }
+        Ok(self)
+    }
+
+    #[cfg(target_os = "macos")]
+    pub fn write_session(&self, out: &mut impl Write) -> std::io::Result<()> {
+        writeln!(
+            out,
+            "host = {}\nport = {}\nusername = {}\npassword = {}\ntrusted-cert = {}",
+            self.host, self.port, self.user, self.password, self.cert
+        )
+    }
+
     pub fn save(&self, path: &Path, original: &Self) -> Result<()> {
+        self.save_with(
+            path,
+            original,
+            #[cfg(target_os = "macos")]
+            crate::keychain::store,
+        )
+    }
+
+    fn save_with(
+        &self,
+        path: &Path,
+        original: &Self,
+        #[cfg(target_os = "macos")] store: impl FnOnce(&Self) -> Result<()>,
+    ) -> Result<()> {
         let raw = read(path)?;
         if Self::local(&raw)? != *original {
             return Err("配置已被其他程序修改，请重新载入后再保存".into());
         }
-        let data = self.render(&raw, cfg!(windows))?;
+        #[cfg(windows)]
+        let data = self.render(&raw, true)?;
+        #[cfg(target_os = "macos")]
+        let data = {
+            self.validate()?;
+            if self.password.is_empty() {
+                if self == original && original.keychain {
+                    return Ok(());
+                }
+                return Err("账号或网关已更改，请重新输入 VPN 密码".into());
+            }
+            let mut metadata = self.clone();
+            metadata.keychain = true;
+            metadata.password.clear();
+            metadata.render(&raw, false)?
+        };
         let dir = path.parent().ok_or("配置路径无效")?;
         fs::create_dir_all(dir).map_err(|_| "无法创建配置目录")?;
         let mut tmp =
@@ -191,8 +256,15 @@ impl Profile {
         tmp.write_all(data.as_bytes())
             .and_then(|_| tmp.as_file().sync_all())
             .map_err(|_| "配置写入失败")?;
-        tmp.persist(path)
-            .map_err(|_| "无法替换配置文件，请检查权限")?;
+        #[cfg(target_os = "macos")]
+        store(self)?;
+        tmp.persist(path).map_err(|_| {
+            if cfg!(target_os = "macos") {
+                "密码已存入钥匙串，但未能替换配置文件，请检查权限"
+            } else {
+                "无法替换配置文件，请检查权限"
+            }
+        })?;
         Ok(())
     }
 }
@@ -213,12 +285,22 @@ fn toml(raw: &str) -> Result<DocumentMut> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn save(p: &Profile, path: &Path, original: &Profile) -> Result<()> {
+        p.save_with(
+            path,
+            original,
+            #[cfg(target_os = "macos")]
+            |_| Ok(()),
+        )
+    }
+
     fn example() -> Profile {
         Profile {
             host: "vpn.example.org".into(),
             port: "10443".into(),
             user: "用户名".into(),
             password: r#"a=b"c\d"#.into(),
+            keychain: false,
             cert: "a".repeat(64),
         }
     }
@@ -284,12 +366,16 @@ mod tests {
     #[test]
     fn no_overwriting_newer_profile() {
         let dir = tempfile::tempdir().unwrap();
-        let file = dir.path().join("config");
+        let file = dir.path().join("test.conf");
         let blank = Profile::load(&file).unwrap();
         let saved = example();
-        saved.save(&file, &blank).unwrap();
-        assert!(saved.save(&file, &blank).is_err());
-        assert!(Profile::load(&file).unwrap() == saved);
+        save(&saved, &file, &blank).unwrap();
+        assert!(save(&saved, &file, &blank).is_err());
+        let loaded = Profile::load(&file).unwrap();
+        #[cfg(windows)]
+        assert!(loaded == saved);
+        #[cfg(target_os = "macos")]
+        assert!(loaded.keychain && loaded.password.is_empty() && loaded.user == saved.user);
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
@@ -298,5 +384,91 @@ mod tests {
                 0o600
             );
         }
+    }
+    #[cfg(target_os = "macos")]
+    fn mac_sample() -> Profile {
+        let mut p = Profile::blank();
+        if p.host.is_empty() {
+            p = example();
+        }
+        p.user = "sample".into();
+        p.password = "old=demo".into();
+        p
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn migration_failure_does_not_replace_password_and_retries_need_no_lookup() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("desktop.conf");
+        let p = mac_sample();
+        let raw = p.render("set-dns = 0", false).unwrap();
+        fs::write(&path, &raw).unwrap();
+        let loaded = Profile::load(&path).unwrap();
+        assert!(loaded == p);
+        assert!(
+            p.save_with(&path, &loaded, |_| Err("cancelled".into()))
+                .is_err()
+        );
+        assert_eq!(read(&path).unwrap(), raw);
+        let mut remembered = String::new();
+        p.save_with(&path, &loaded, |q| {
+            remembered.clone_from(&q.password);
+            Ok(())
+        })
+        .unwrap();
+        let clean = read(&path).unwrap();
+        assert!(clean.contains(KEYCHAIN_MARKER) && clean.contains("set-dns = 0"));
+        assert!(!clean.contains("old=demo") && !clean.contains("password ="));
+        let mut saved = Profile::load(&path).unwrap();
+        assert!(saved.keychain && saved.password.is_empty() && saved.validate().is_ok());
+        saved
+            .save_with(&path, &saved, |_| panic!("unchanged keychain item"))
+            .unwrap();
+        assert!(
+            saved
+                .clone()
+                .for_connection(|_| Err("denied".into()))
+                .is_err()
+        );
+        assert!(
+            saved
+                .clone()
+                .for_connection(|_| Ok("bad\noption=x".into()))
+                .is_err()
+        );
+        let mut calls = 0;
+        let session = saved
+            .clone()
+            .for_connection(|q| {
+                calls += 1;
+                assert_eq!(q.user, p.user);
+                Ok(remembered.clone())
+            })
+            .unwrap();
+        for _ in 0..3 {
+            let mut bytes = Vec::new();
+            session.write_session(&mut bytes).unwrap();
+            let data = String::from_utf8(bytes).unwrap();
+            assert!(data.contains("password = old=demo\n") && !data.contains(KEYCHAIN_MARKER));
+        }
+        assert_eq!(calls, 1);
+        let before = saved.clone();
+        saved.user = "different".into();
+        assert!(
+            saved
+                .save_with(&path, &before, |_| panic!("stale password"))
+                .is_err()
+        );
+        saved = before.clone();
+        saved.password = "new=demo".into();
+        saved
+            .save_with(&path, &before, |q| {
+                remembered.clone_from(&q.password);
+                Ok(())
+            })
+            .unwrap();
+        assert_eq!(remembered, "new=demo");
+        assert!(!read(&path).unwrap().contains("new=demo"));
     }
 }

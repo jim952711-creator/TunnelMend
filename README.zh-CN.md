@@ -4,7 +4,7 @@
 
 **TunnelMend 是一款适用于 macOS 和 Windows 的 FortiGate SSL VPN 中文桌面客户端。** 它会检查隧道状态，在连接异常中断后自动重试。
 
-[下载 v0.1.2](https://github.com/jim952711-creator/TunnelMend/releases/tag/v0.1.2) · [源码与构建](desktop/README.zh-CN.md) · [反馈问题](https://github.com/jim952711-creator/TunnelMend/issues)
+[下载 v0.1.3](https://github.com/jim952711-creator/TunnelMend/releases/tag/v0.1.3) · [源码与构建](desktop/README.zh-CN.md) · [反馈问题](https://github.com/jim952711-creator/TunnelMend/issues)
 
 如果这个项目对您有帮助，请给个 ⭐️ 支持一下！
 
@@ -21,31 +21,31 @@
 
 ## 下载与安装
 
-两个平台都需要管理员授权。下载后请用下方命令计算安装包的 SHA-256，并与 [SHA256SUMS.txt](https://github.com/jim952711-creator/TunnelMend/releases/download/v0.1.2/SHA256SUMS.txt) 核对。
+两个平台都需要管理员授权。下载后请用下方命令计算安装包的 SHA-256，并与 [SHA256SUMS.txt](https://github.com/jim952711-creator/TunnelMend/releases/download/v0.1.3/SHA256SUMS.txt) 核对。
 
 | 平台 | 下载 | 安装说明 |
 | --- | --- | --- |
-| macOS 12 及以上，Apple 芯片和 Intel | [通用 DMG](https://github.com/jim952711-creator/TunnelMend/releases/download/v0.1.2/TunnelMend-macOS-universal-0.1.2.dmg) | 将 TunnelMend 拖入“应用程序”。使用 `brew install openfortivpn` 安装客户端，或在已安装 Homebrew 时点击“安装组件”。应用采用临时签名，未经 Apple 公证。 |
-| Windows 10 / 11 x64 | [安装程序 v0.1.2](https://github.com/jim952711-creator/TunnelMend/releases/download/v0.1.2/TunnelMend-Windows-x64-Setup-0.1.2.exe) | 需要中文字体和 OpenGL 支持。安装程序未做发布者签名，安装时会联网从官网下载 Wintun 0.14.1 并校验压缩包。 |
+| macOS 12 及以上，Apple 芯片和 Intel | [通用 DMG](https://github.com/jim952711-creator/TunnelMend/releases/download/v0.1.3/TunnelMend-macOS-universal-0.1.3.dmg) | 将 TunnelMend 拖入“应用程序”。使用 `brew install openfortivpn` 安装客户端，或在已安装 Homebrew 时点击“安装组件”。应用采用临时签名，未经 Apple 公证。 |
+| Windows 10 / 11 x64 | [安装程序 v0.1.3](https://github.com/jim952711-creator/TunnelMend/releases/download/v0.1.3/TunnelMend-Windows-x64-Setup-0.1.3.exe) | 需要中文字体和 OpenGL 支持。安装程序未做发布者签名，安装时会联网从官网下载 Wintun 0.14.1 并校验压缩包。 |
 
 在下载目录中，macOS 用户可在终端运行以下命令。
 
 ```sh
-shasum -a 256 TunnelMend-macOS-universal-0.1.2.dmg
+shasum -a 256 TunnelMend-macOS-universal-0.1.3.dmg
 ```
 
 Windows 用户可在 PowerShell 中运行以下命令。
 
 ```powershell
-Get-FileHash .\TunnelMend-Windows-x64-Setup-0.1.2.exe -Algorithm SHA256
+Get-FileHash .\TunnelMend-Windows-x64-Setup-0.1.3.exe -Algorithm SHA256
 ```
 
-**macOS 升级提示** · 替换应用前，请先断开连接并退出 TunnelMend。如果之前开启了“始终允许”，升级后请打开“连接配置”，点击“重新授权”以更新 **TunnelMend Helper**。
+**macOS 升级提示** · 替换应用前，请先断开连接并退出 TunnelMend。安装后打开“连接配置”，点一次“保存配置”，把原有 VPN 密码迁移到登录钥匙串。如果之前开启了“始终允许”，升级后请打开“连接配置”，点击“重新授权”以更新 **TunnelMend Helper**。
 
 ## 第一次连接
 
 1. 向管理员取得网关、端口和服务器证书的 SHA-256 指纹，打开“连接配置”。
-2. 参照下表填写。修改网关、端口或指纹会清空密码输入框，请最后输入密码。
+2. 参照下表填写。修改网关、端口或指纹会清空密码输入框，macOS 上修改用户名也会清空密码输入框，请最后输入密码。
 3. 点击“保存配置”，再点“连接 VPN”。看到“已连接”后，访问一个获准使用的内网站点验证。
 4. 关闭窗口会保留后台连接。要结束会话，请点“断开连接”“停止重连”或“断开 VPN 并退出”。
 
@@ -61,15 +61,17 @@ Get-FileHash .\TunnelMend-Windows-x64-Setup-0.1.2.exe -Algorithm SHA256
 
 ## 流量看板
 
-点击“流量看板”，或在已连接时点击概览中的实时网速。点击图表右上角的时间范围，选择最近 1 分钟到 30 天的预设时段。也可以按 `YYYY-MM-DD HH:mm` 输入本地起止时间，每次最多查询 30 天。
+点击“流量看板”，或在已连接时点击概览中的实时网速。点击图表右上角的时间范围，选择最近 1 分钟到 30 天的预设时段，包括“7 天”和“30 天”。也可以按 `YYYY-MM-DD HH:mm` 输入本地起止时间，每次最多查询 30 天。
 
 应用运行且 VPN 已连接时，约每 4 秒采样一次 VPN 网卡。图表会标出下载和上传速率、峰值及累计用量，缺少数据的时段留空，平均速率只计算有采样的时长。
 
-历史记录保存在配置文件旁的 `traffic-v1` 目录中，重启后仍可查看，不会自动过期。Windows 卸载程序会删除这些记录。
+历史记录保存在配置文件旁的 `traffic-v1` 目录中，断开、重连和重启后仍可查看。直接升级会继续使用已有记录，历史不会自动过期。Windows 卸载程序会删除这些记录。
 
 ## 隐私与反馈
 
-TunnelMend 将密码以**明文**保存在受权限保护的本机文件中。macOS 配置位于 `~/.config/tunnelmend/desktop.conf`，新建文件权限为 `0600`。Windows 默认位于 `C:\Program Files\TunnelMend\data\desktop.toml`，仅限 SYSTEM 和管理员访问。本机管理员仍可读取配置。
+**macOS 版**在点击「保存配置」时将 VPN 密码存入登录钥匙串。已有配置请先断开 VPN，再保存一次完成迁移。手动连接时读取一次密码，自动重连复用受限的会话配置，不弹出密码提示。正常断开后会话配置会被删除。
+
+升级后首次保存前，旧版 `~/.config/tunnelmend/desktop.conf` 仍可能包含明文密码。保存成功后，桌面配置文件不再包含 VPN 密码。Windows 仍将密码明文保存在 `C:\Program Files\TunnelMend\data\desktop.toml`，仅限 SYSTEM 和管理员访问。
 
 [反馈问题](https://github.com/jim952711-creator/TunnelMend/issues)时，请提供系统版本、应用版本、脱敏后的错误码和复现步骤。请移除组织名称、内网地址、凭据、证书和令牌，切勿上传原始日志、配置或未脱敏的截图。
 

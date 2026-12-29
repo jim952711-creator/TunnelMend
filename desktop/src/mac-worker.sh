@@ -151,7 +151,8 @@ while :; do
     reader=$!
     set -- -c "$config"
     if [ -n "$peer" ]; then set -- "$@" "--pppd-call=${peer##*/}"; fi
-    "$client" "$@" > "$dir/output" 2>&1 &
+    # Reuse the session config on every retry. Never request interactive input.
+    "$client" "$@" </dev/null > "$dir/output" 2>&1 &
     pid=$!
     iface=
     assigned=

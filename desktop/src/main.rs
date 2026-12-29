@@ -3,6 +3,8 @@ mod art;
 mod backend;
 mod dashboard;
 #[cfg(target_os = "macos")]
+mod keychain;
+#[cfg(target_os = "macos")]
 mod mac_menu;
 mod menu;
 mod profile;
@@ -94,6 +96,8 @@ enum Command {
     Poll,
     Switch(bool),
     #[cfg(target_os = "macos")]
+    Save(Box<(Profile, Profile)>),
+    #[cfg(target_os = "macos")]
     Install,
     #[cfg(target_os = "macos")]
     Authorize(bool),
@@ -125,6 +129,8 @@ struct App {
     dashboard: dashboard::Dashboard,
     ready: bool,
     busy: bool,
+    #[cfg(target_os = "macos")]
+    saving: bool,
     message: Option<(bool, String)>,
     tx: Sender<Command>,
     rx: Receiver<Reply>,
@@ -148,6 +154,10 @@ impl App {
                 let action = match cmd {
                     Command::Switch(start) => Some(backend::switch(start)),
                     Command::Poll => None,
+                    #[cfg(target_os = "macos")]
+                    Command::Save(profiles) => {
+                        Some(profiles.0.save(&backend::config(), &profiles.1))
+                    }
                     #[cfg(target_os = "macos")]
                     Command::Install => Some(backend::install()),
                     #[cfg(target_os = "macos")]
@@ -194,6 +204,8 @@ impl App {
             dashboard,
             ready: false,
             busy: false,
+            #[cfg(target_os = "macos")]
+            saving: false,
             message,
             tx,
             rx,
@@ -233,6 +245,23 @@ impl App {
             if let Some(result) = reply.action {
                 self.busy = false;
                 self.message = result.err().map(|e| (true, e));
+                #[cfg(target_os = "macos")]
+                if std::mem::take(&mut self.saving) && self.message.is_none() {
+                    match Profile::load(&backend::config()) {
+                        Ok(profile) => {
+                            self.form = profile.clone();
+                            self.profile = profile;
+                            if self.quit == Quit::Idle {
+                                self.tab = Tab::Home;
+                                self.message = Some((
+                                    false,
+                                    "配置已保存，连接时将从 macOS 钥匙串读取密码".into(),
+                                ));
+                            }
+                        }
+                        Err(e) => self.message = Some((true, e)),
+                    }
+                }
                 if self.quit != Quit::Idle {
                     let previous = std::mem::take(&mut self.quit);
                     if self.message.is_some() {
@@ -794,6 +823,10 @@ impl App {
     }
 
     fn settings(&mut self, ui: &mut Ui, r: Rect) {
+        #[cfg(target_os = "macos")]
+        if self.saving {
+            ui.disable();
+        }
         let p = ui.painter().clone();
         card(&p, r);
         let x = r.left() + 32.;
@@ -842,8 +875,11 @@ impl App {
             )
         {
             self.form.password.clear();
+            self.form.keychain = false;
         }
         let half = (w - 16.) / 2.;
+        #[cfg(target_os = "macos")]
+        let previous_user = self.form.user.clone();
         field(
             ui,
             pos2(x, y + 253.),
@@ -853,12 +889,21 @@ impl App {
             &mut self.form.user,
             false,
         );
+        #[cfg(target_os = "macos")]
+        if previous_user != self.form.user {
+            self.form.password.clear();
+            self.form.keychain = false;
+        }
         field(
             ui,
             pos2(x + half + 16., y + 253.),
             half,
             "密码",
-            "请输入密码",
+            if self.form.keychain {
+                "已存入钥匙串，输入新密码可更新"
+            } else {
+                "请输入密码"
+            },
             &mut self.form.password,
             true,
         );
@@ -878,7 +923,17 @@ impl App {
         let bottom = r.bottom() - 41.;
         let locked = self.busy || self.state.running || !self.ready;
         let hint = if locked {
-            "请先停止连接和重连服务再保存"
+            if self.busy {
+                "操作进行中，请稍候"
+            } else {
+                "请先停止连接和重连服务再保存"
+            }
+        } else if cfg!(target_os = "macos") {
+            if self.form.keychain && self.form.password.is_empty() {
+                "连接时读取钥匙串，自动重连无需再次确认"
+            } else {
+                "保存后由 macOS 钥匙串记住 VPN 密码"
+            }
         } else {
             "密码以明文保存在受权限保护的本机配置文件中"
         };
@@ -917,6 +972,18 @@ impl App {
                     Err(e) => self.message = Some((true, e)),
                 }
             } else if resp.clicked() && !locked {
+                #[cfg(target_os = "macos")]
+                {
+                    let profiles = Box::new((self.form.clone(), self.profile.clone()));
+                    self.saving = self.tx.send(Command::Save(profiles)).is_ok();
+                    self.busy = self.saving;
+                    self.message = Some(if self.saving {
+                        (false, "正在保存配置，请留意钥匙串授权提示".into())
+                    } else {
+                        (true, "无法保存，请重新打开应用".into())
+                    });
+                }
+                #[cfg(windows)]
                 match self.form.save(&backend::config(), &self.profile) {
                     Ok(()) => {
                         self.profile = self.form.clone();
@@ -1079,6 +1146,7 @@ mod tests {
             port: "10443".into(),
             user: "sample".into(),
             password: "demo".into(),
+            keychain: false,
             cert: "a".repeat(64),
         };
         (
@@ -1092,6 +1160,8 @@ mod tests {
                 dashboard: dashboard::Dashboard::default(),
                 ready: true,
                 busy: false,
+                #[cfg(target_os = "macos")]
+                saving: false,
                 message: None,
                 tx,
                 rx,

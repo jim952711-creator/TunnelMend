@@ -1,6 +1,6 @@
 //! Optional per-user permission. The signed helper is installed once through
 //! macOS authorization. The login password never passes through this app.
-use super::{client, config, service_error, service_script};
+use super::{client, service_error, service_script};
 use crate::profile::Profile;
 use std::{
     fs,
@@ -163,11 +163,7 @@ fn send(action: u8, profile: Option<&Profile>) -> std::io::Result<String> {
     }
     socket.write_all(&[action])?;
     if let Some(p) = profile {
-        writeln!(
-            socket,
-            "host = {}\nport = {}\nusername = {}\npassword = {}\ntrusted-cert = {}",
-            p.host, p.port, p.user, p.password, p.cert
-        )?;
+        p.write_session(&mut socket)?;
     }
     socket.shutdown(Shutdown::Write)?;
     let mut reply = String::new();
@@ -186,13 +182,8 @@ fn request(action: u8, profile: Option<&Profile>) -> Result<(), String> {
     }
 }
 
-pub fn switch(start: bool) -> Result<(), String> {
-    if !start {
-        return request(b'S', None);
-    }
-    let p = Profile::load(&config())?;
-    p.validate()?;
-    request(b'N', Some(&p))
+pub fn switch(profile: Option<&Profile>) -> Result<(), String> {
+    request(if profile.is_some() { b'N' } else { b'S' }, profile)
 }
 
 #[cfg(test)]

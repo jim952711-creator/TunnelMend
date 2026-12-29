@@ -35,9 +35,10 @@ fi
 while true; do
   log "Connecting..."
   if [ "$(id -u)" -eq 0 ]; then
-    "$OFVPN" -c "$CONFIG" >> "$LOG" 2>&1
+    "$OFVPN" -c "$CONFIG" </dev/null >> "$LOG" 2>&1
   else
-    sudo "$OFVPN" -c "$CONFIG" >> "$LOG" 2>&1
+    # Retry without a terminal prompt, including when the sudo timestamp expires.
+    sudo -n "$OFVPN" -c "$CONFIG" </dev/null >> "$LOG" 2>&1
   fi
   EXIT=$?
   log "VPN exited (code=$EXIT), retrying in 5s..."

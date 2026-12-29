@@ -2,11 +2,11 @@ Unicode true
 !include "MUI2.nsh"
 !include "x64.nsh"
 Name "TunnelMend"
-OutFile "../dist/TunnelMend-Windows-x64-Setup-0.1.2.exe"
+OutFile "../dist/TunnelMend-Windows-x64-Setup-0.1.3.exe"
 RequestExecutionLevel admin
-VIProductVersion "0.1.2.0"
-VIAddVersionKey "FileVersion" "0.1.2"
-VIAddVersionKey "ProductVersion" "0.1.2"
+VIProductVersion "0.1.3.0"
+VIAddVersionKey "FileVersion" "0.1.3"
+VIAddVersionKey "ProductVersion" "0.1.3"
 VIAddVersionKey "FileDescription" "TunnelMend Windows x64 Setup"
 VIAddVersionKey "ProductName" "TunnelMend"
 VIAddVersionKey "LegalCopyright" "Copyright Jim"
@@ -60,7 +60,7 @@ Section
   CreateShortcut "$SMPROGRAMS\TunnelMend.lnk" "$INSTDIR\TunnelMend.exe"
   CreateShortcut "$DESKTOP\TunnelMend.lnk" "$INSTDIR\TunnelMend.exe"
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\TunnelMendDesktop" "DisplayName" "TunnelMend"
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\TunnelMendDesktop" "DisplayVersion" "0.1.2"
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\TunnelMendDesktop" "DisplayVersion" "0.1.3"
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\TunnelMendDesktop" "DisplayIcon" "$INSTDIR\TunnelMend.exe"
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\TunnelMendDesktop" "UninstallString" '"$INSTDIR\Uninstall.exe"'
 SectionEnd

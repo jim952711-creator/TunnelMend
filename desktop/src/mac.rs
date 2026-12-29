@@ -1,4 +1,5 @@
 use super::{Status, duration, logs};
+use crate::profile::Profile;
 use std::{
     env,
     path::{Path, PathBuf},
@@ -197,29 +198,49 @@ fn service_script() -> String {
     include_str!("mac-service.sh").replace("__WORKER__", include_str!("mac-worker.sh"))
 }
 
+// Only a user-initiated start resolves the Keychain entry. The worker gets
+// one validated session snapshot, also used for every unattended retry.
 pub fn switch(start: bool) -> Result<(), String> {
+    let profile = if start {
+        Some(Profile::load(&config())?.for_connection(crate::keychain::read)?)
+    } else {
+        None
+    };
     if permission::permission() == Permission::Allowed
         && (start || service(DESKTOP_SERVICE)?.is_some())
     {
-        return permission::switch(start);
+        return permission::switch(profile.as_ref());
     }
     let mode = if !start { "stop" } else { "new" };
     let binary = client().unwrap_or("");
     if mode == "new" && binary.is_empty() {
         return Err("请先安装 openfortivpn".into());
     }
+    // osascript takes filenames only. Drop the private handoff file on
+    // success, cancellation or failure; the root service owns its own copy.
+    let handoff = profile.as_ref().map(session_file).transpose()?;
+    let source = handoff
+        .as_ref()
+        .map_or(Path::new("/dev/null"), |f| f.path());
     let service = service_script();
     let output=Command::new("/usr/bin/osascript")
         .args(["-e",r#"on run args
 set cmd to "/bin/sh -c " & quoted form of (item 1 of args) & " tunnelmend " & quoted form of (item 2 of args) & " " & quoted form of (item 3 of args) & " " & quoted form of (item 4 of args)
 do shell script cmd with administrator privileges
-end run"#,&service,mode,binary]).arg(config())
+end run"#,&service,mode,binary]).arg(source)
         .output().map_err(|_|"无法请求管理员权限")?;
     if output.status.success() {
         Ok(())
     } else {
         Err(service_error(&String::from_utf8_lossy(&output.stderr)))
     }
+}
+
+fn session_file(p: &Profile) -> Result<tempfile::NamedTempFile, String> {
+    const ERROR: &str = "无法准备 VPN 临时会话";
+    let mut file = tempfile::NamedTempFile::new().map_err(|_| ERROR)?;
+    p.write_session(&mut file).map_err(|_| ERROR)?;
+    Ok(file)
 }
 
 fn service_error(message: &str) -> String {
@@ -336,5 +357,24 @@ mod tests {
         assert_eq!(pid_of("job = {\n\tpid = 123\n}"), Some("123"));
         assert_eq!(process_time("01-02:04:06").unwrap(), "26:04:06");
         assert_eq!(process_time("02:09").unwrap(), "00:02:09");
+    }
+    #[test]
+    fn temporary_handoff_is_private_and_removed_after_use() {
+        use std::os::unix::fs::PermissionsExt;
+        let p = Profile {
+            user: "demo".into(),
+            password: "demo=one".into(),
+            ..Profile::blank()
+        };
+        let file = session_file(&p).unwrap();
+        let path = file.path().to_owned();
+        assert_eq!(path.metadata().unwrap().permissions().mode() & 0o777, 0o600);
+        assert!(
+            std::fs::read_to_string(&path)
+                .unwrap()
+                .contains("password = demo=one\n")
+        );
+        drop(file);
+        assert!(!path.exists());
     }
 }

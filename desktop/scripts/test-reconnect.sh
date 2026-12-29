@@ -13,8 +13,12 @@ trap cleanup EXIT
 mkdir "$TEST_DIR/session" "$TEST_DIR/run"
 sed -e 's|^peers=/etc/ppp/peers$|peers="$TEST_DIR/peers"|' -e 's|/var/run/|$TEST_DIR/run/|g' src/mac-worker.sh > "$TEST_DIR/worker"
 grep -q '^peers="\$TEST_DIR/peers"' "$TEST_DIR/worker"
+printf '%s\n' 'password = offline-test-secret' > "$TEST_DIR/session/config"
 cat > "$TEST_DIR/client" <<'CLIENT'
 #!/bin/sh
+[ "$1" = -c ] && [ "$2" = "$TEST_DIR/session/config" ] || exit 1
+grep -qx 'password = offline-test-secret' "$2" || exit 1
+[ /dev/stdin -ef /dev/null ] || exit 1
 echo "$$ ${3:-defaults}" >> "$TEST_DIR/pids"
 echo "Mon Dec 28 10:00:00 2026 : Using interface ppp7" >&2
 echo "INFO:   Interface ppp7 is UP."
@@ -115,6 +119,8 @@ ready
 kill -TERM "$worker"; wait "$worker"; worker=
 /bin/sleep 0.4
 test ! -f "$status"
+if grep -q 'offline-test-secret' "$TEST_DIR/log"; then exit 1; fi
+rm "$TEST_DIR/session/config"
 test -z "$(ls -A "$TEST_DIR/session")"
 test "$(wc -l < "$TEST_DIR/pids")" -eq 9
 while read -r pid args; do if kill -0 "$pid" 2>/dev/null; then exit 1; fi; done < "$TEST_DIR/pids"

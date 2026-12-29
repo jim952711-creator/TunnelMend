@@ -4,7 +4,7 @@
 
 The desktop app uses Rust and egui. Local profile handling lives in [profile.rs](src/profile.rs) and error summaries in [diagnostics.rs](src/diagnostics.rs). Building and testing require no VPN credentials.
 
-## Build v0.1.2
+## Build v0.1.3
 
 On macOS, install Xcode Command Line Tools, stable Rust, Git, Python 3, uv and NSIS. From the repository root, run the following commands.
 
@@ -41,6 +41,8 @@ The app samples VPN interface counters roughly every four seconds. Usage and pea
 Daily TSV files in `traffic-v1` next to the desktop profile contain UTC timestamps, elapsed milliseconds, byte deltas and a gap flag. They stay local and have no automatic expiry. The Windows uninstaller removes them.
 
 ## System integration
+
+On macOS, TunnelMend uses the login Keychain for newly saved VPN passwords. The lookup is scoped to the gateway, port, certificate fingerprint and account. Changing any of these fields requires a new password. Only an explicit connection reads it. If access is denied, the connection stops. The helper receives the session configuration over its existing socket. With per-connection authorization, a mode `0600` temporary file is removed after the authorization request. The worker retries from its own private session file and never opens the Keychain.
 
 - **macOS** uses launchd and openfortivpn. The worker monitors the PPP process, interface and address, with LCP echo checks on compatible gateways. The optional persistent permission requires Xcode Command Line Tools. In macOS Login Items, look for **TunnelMend Helper**. Disconnect and revoke the permission before removing the app.
 - **Windows** uses the on-demand `TunnelMendDesktop` task, Wintun and a worker progress timeout. Login and tunnel setup verify the configured certificate fingerprint and validity period. Quit from the tray before uninstalling. The uninstaller removes local app settings and logs.
